@@ -1,10 +1,82 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../../lib/firebase";
+import KnotLoader from "../../components/KnotLoader";
+
+function pesanError(code) {
+  const m = {
+    "auth/invalid-email": "Format email tidak valid.",
+    "auth/invalid-credential": "Email atau password salah.",
+    "auth/user-not-found": "Email atau password salah.",
+    "auth/wrong-password": "Email atau password salah.",
+    "auth/too-many-requests": "Terlalu banyak percobaan. Coba lagi nanti.",
+    "auth/network-request-failed": "Koneksi bermasalah. Cek internet kamu.",
+  };
+  return m[code] || "Gagal masuk. Coba lagi.";
+}
+
 export default function Masuk() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [transisi, setTransisi] = useState(false);
+
+  async function masuk(e) {
+    e.preventDefault();
+    setErr("");
+    if (!email.trim() || !pw) return setErr("Isi email dan password dulu.");
+    setBusy(true);
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), pw);
+      setTransisi(true);
+      setTimeout(() => router.push("/home"), 1400);
+    } catch (ex) {
+      setErr(pesanError(ex.code));
+      setBusy(false);
+    }
+  }
+
+  if (transisi) return <KnotLoader label="Membuka dashboard…" />;
+
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 20 }}>
-      <div style={{ width: "100%", maxWidth: 380, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 22, padding: 24 }}>
-        <h2 style={{ marginBottom: 14 }}>Masuk</h2>
-        <p style={{ color: "#a8c0d2", marginBottom: 18, fontSize: ".95rem" }}>Halaman login akan dihubungkan di tahap berikutnya.</p>
-        <a href="/" style={{ color: "#34d399", textDecoration: "none", fontWeight: 700 }}>← Kembali</a>
+    <main className="auth-page">
+      <div className="auth-card">
+        <a href="/" className="auth-brand">
+          <span className="brand-mark">✓</span>
+          <span>Zylra</span>
+        </a>
+        <div className="eyebrow">Selamat datang kembali</div>
+        <h1 className="auth-title">Masuk ke akunmu</h1>
+        <p className="auth-sub">Pakai email dan password yang kamu daftarkan.</p>
+
+        <form onSubmit={masuk} className="auth-form">
+          <label className="field">
+            <span>Email</span>
+            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" required />
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <div className="pw-wrap">
+              <input type={show ? "text" : "password"} autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Masukkan password" required />
+              <button type="button" className="pw-eye" onClick={() => setShow(!show)} aria-label="Tampilkan password">{show ? "🙈" : "👁"}</button>
+            </div>
+          </label>
+
+          {err ? <div className="auth-err">{err}</div> : null}
+
+          <button type="submit" className="btn-primary btn-block" disabled={busy}>
+            {busy ? "Memproses…" : "Masuk"}
+          </button>
+        </form>
+
+        <div className="auth-foot">
+          Belum punya akun? <a href="/daftar">Daftar sekarang</a>
+        </div>
       </div>
     </main>
   );
