@@ -1,5 +1,5 @@
 "use client";
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, updateProfile } from "firebase/auth";
 import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from "firebase/firestore";
@@ -139,7 +139,8 @@ const SEGERA = {
 };
 
 export default function Fitur({ params }) {
-  const { nama } = use(params);
+  // Next 14: params adalah objek biasa (bukan promise), jadi tidak pakai use().
+  const nama = params.nama;
   const user = useUser();
   if (user === undefined) return <KnotLoader label="Memeriksa akun…" />;
 

@@ -59,14 +59,9 @@ main, .home-page, .auth-page { animation: pageIn .45s cubic-bezier(.2,.8,.2,1) b
 /* ===== Hero landing ===== */
 .hero { position: relative; min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 90px 20px 60px; background: linear-gradient(180deg, var(--bg-hero), var(--bg)); }
 .layer { position: absolute; left: 0; right: 0; bottom: 0; will-change: transform; pointer-events: none; }
-.sun { top: 14%; left: 50%; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; background: radial-gradient(circle, #fde68a 0%, #f59e0b 60%, rgba(245,158,11,0) 72%); opacity: .9; }
-.mtn-far { height: 42%; background: #cfe0ef; clip-path: polygon(0 100%, 12% 55%, 26% 75%, 42% 35%, 60% 70%, 78% 40%, 92% 66%, 100% 50%, 100% 100%); opacity: .7; }
-.mtn-near { height: 30%; background: #bcd6c8; clip-path: polygon(0 100%, 18% 60%, 35% 82%, 55% 45%, 74% 78%, 90% 55%, 100% 70%, 100% 100%); opacity: .8; }
-.ground { height: 12%; background: linear-gradient(180deg, #d7e7dd, #c3dccd); }
-:root[data-tema="gelap"] .mtn-far { background: #14476b; }
-:root[data-tema="gelap"] .mtn-near { background: #0f5a4e; }
-:root[data-tema="gelap"] .ground { background: linear-gradient(180deg, #0a3b33, #06241a); }
-.hero-text { position: relative; z-index: 2; max-width: 760px; }
+.sun { top: 14%; left: 50%; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; background: radial-gradient(circle, #fde68a 0%, #f59e0b 60%, rgba(245,158,11,0) 72%); opacity: .9; animation: glow 6s ease-in-out infinite; }
+@keyframes glow { 50% { opacity: .65; transform: scale(1.04); } }
+:root[data-tema="gelap"] :root[data-tema="gelap"] :root[data-tema="gelap"] .hero-text { position: relative; z-index: 2; max-width: 760px; }
 .eyebrow { font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 h1 { font-size: clamp(2.2rem, 6vw, 3.8rem); line-height: 1.08; margin: 14px 0; font-weight: 800; letter-spacing: -.03em; }
 h1 span { color: var(--muted); }
@@ -175,3 +170,23 @@ h1 span { color: var(--muted); }
 .list { list-style: none; margin-top: 14px; border-top: 1px solid var(--line); }
 .list li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); align-items: center; font-size: .93rem; }
 .fitur-card .auth-form { gap: 14px; }
+
+/* ===== Pemandangan lembut (bukit melengkung + awan melayang) ===== */
+.scene { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.hill { position: absolute; left: -5%; right: -5%; bottom: 0; height: 38%; will-change: transform; }
+.hill svg { width: 100%; height: 100%; display: block; }
+.hill path { fill: var(--hill); }
+.hill-far { --hill: #dbe8f3; height: 42%; opacity: .75; }
+.hill-near { --hill: #c6dccd; height: 32%; opacity: .85; }
+.hill-front { --hill: #b4d2bd; height: 22%; }
+:root[data-tema="gelap"] .hill-far { --hill: #0f2a3f; }
+:root[data-tema="gelap"] .hill-near { --hill: #0c3a33; }
+:root[data-tema="gelap"] .hill-front { --hill: #0a2b26; }
+.cloud { position: absolute; width: 260px; height: 70px; border-radius: 999px; background: #fff; opacity: .75; filter: blur(14px); top: 18%; will-change: transform; }
+:root[data-tema="gelap"] .cloud { background: #1e2a3b; opacity: .5; }
+.cloud::after { content: ""; position: absolute; width: 120px; height: 70px; border-radius: 999px; background: inherit; left: 40px; top: -26px; }
+.c1 { left: 6%; animation: drift 38s ease-in-out infinite alternate; }
+.c2 { right: 4%; top: 30%; width: 200px; animation: drift 46s ease-in-out infinite alternate-reverse; }
+@keyframes drift { from { transform: translateX(-30px); } to { transform: translateX(40px); } }
+.sun { filter: blur(.5px); }
+.hero { background: linear-gradient(180deg, var(--bg-hero), var(--bg)); }
