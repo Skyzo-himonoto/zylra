@@ -1,38 +1,170 @@
 "use client";
-import { use } from "react";
-import ThemeToggle from "../../../components/Theme";
+import { use, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { onAuthStateChanged, updateProfile } from "firebase/auth";
+import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from "firebase/firestore";
+import { auth, db } from "../../../lib/firebase";
+import AppNav from "../../../components/AppNav";
+import KnotLoader from "../../../components/KnotLoader";
 import Icon from "../../../components/Icon";
-import Logo from "../../../components/Logo";
+import { tanggalWIB, jamWIB, statusDari } from "../../../lib/waktu";
 
-const JUDUL = {
-  absen: ["Absen", "Catat kehadiran dengan QR atau manual. Bagian ini akan dihubungkan ke data asli."],
+// Hook: ambil pengguna yang sedang login, atau arahkan ke halaman masuk.
+function useUser() {
+  const router = useRouter();
+  const [user, setUser] = useState(undefined);
+  useEffect(() => {
+    return onAuthStateChanged(auth, (u) => (u ? setUser(u) : router.replace("/masuk")));
+  }, [router]);
+  return user;
+}
+
+function Absen({ user }) {
+  const [hari, setHari] = useState(null); // data absen hari ini
+  const [busy, setBusy] = useState(false);
+  const [pesan, setPesan] = useState("");
+  const tgl = tanggalWIB();
+  const idHari = `${user.uid}_${tgl}`;
+
+  useEffect(() => {
+    getDoc(doc(db, "absen", idHari)).then((s) => setHari(s.exists() ? s.data() : null)).catch(() => setHari(null));
+  }, [idHari]);
+
+  async function absen() {
+    setBusy(true); setPesan("");
+    const jam = jamWIB();
+    try {
+      await setDoc(doc(db, "absen", idHari), { uid: user.uid, nama: user.displayName || user.email, tanggal: tgl, jam, status: statusDari(jam), created_at: serverTimestamp() });
+      setHari({ tanggal: tgl, jam, status: statusDari(jam) });
+      setPesan("Absen tercatat.");
+    } catch (e) {
+      setPesan("Gagal mencatat absen. Coba lagi.");
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="fitur-card">
+      <div className="eyebrow">Hari ini · {tgl}</div>
+      <h2>Absen</h2>
+      {hari ? (
+        <>
+          <p>Kamu sudah absen hari ini.</p>
+          <div className="stat-row">
+            <div><span>Jam</span><b>{hari.jam}</b></div>
+            <div><span>Status</span><b className={hari.status === "Telat" ? "tag-telat" : "tag-hadir"}>{hari.status}</b></div>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>Tekan tombol untuk mencatat kehadiran kamu sekarang.</p>
+          <button className="btn btn-primary btn-block big-btn" onClick={absen} disabled={busy}>
+            <Icon name="check" size={20} /> {busy ? "Mencatat…" : "Absen sekarang"}
+          </button>
+        </>
+      )}
+      {pesan ? <div className="note">{pesan}</div> : null}
+    </div>
+  );
+}
+
+function Rekap({ user }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    getDocs(query(collection(db, "absen"), where("uid", "==", user.uid)))
+      .then((s) => setRows(s.docs.map((d) => d.data()).sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || "")).slice(0, 60)))
+      .catch(() => setRows([]));
+  }, [user.uid]);
+
+  if (rows === null) return <KnotLoader label="Memuat rekap…" full={false} />;
+  const hadir = rows.filter((r) => r.status === "Hadir").length;
+  const telat = rows.filter((r) => r.status === "Telat").length;
+
+  return (
+    <div className="fitur-card">
+      <div className="eyebrow">Kehadiran kamu</div>
+      <h2>Rekap</h2>
+      <div className="stat-row">
+        <div><span>Hadir</span><b className="tag-hadir">{hadir}</b></div>
+        <div><span>Telat</span><b className="tag-telat">{telat}</b></div>
+        <div><span>Total</span><b>{rows.length}</b></div>
+      </div>
+      {rows.length === 0 ? (
+        <div className="empty">Belum ada catatan absen.</div>
+      ) : (
+        <ul className="list">
+          {rows.map((r) => (
+            <li key={r.tanggal}>
+              <span>{r.tanggal}</span>
+              <span>{r.jam}</span>
+              <b className={r.status === "Telat" ? "tag-telat" : "tag-hadir"}>{r.status}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Akun({ user }) {
+  const [nama, setNama] = useState(user.displayName || "");
+  const [pesan, setPesan] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function simpan(e) {
+    e.preventDefault(); setBusy(true); setPesan("");
+    try { await updateProfile(user, { displayName: nama.trim() }); setPesan("Nama disimpan."); }
+    catch { setPesan("Gagal menyimpan."); }
+    setBusy(false);
+  }
+  return (
+    <div className="fitur-card">
+      <div className="eyebrow">Profil</div>
+      <h2>Akun</h2>
+      <p>{user.email}</p>
+      <form onSubmit={simpan} className="auth-form" style={{ marginTop: 18 }}>
+        <label className="field"><span>Nama</span>
+          <input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama lengkap" required />
+        </label>
+        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Menyimpan…" : "Simpan"}</button>
+      </form>
+      {pesan ? <div className="note">{pesan}</div> : null}
+    </div>
+  );
+}
+
+const SEGERA = {
   jadwal: ["Jadwal", "Latihan dan lomba dengan hitung mundur."],
-  rekap: ["Rekap", "Kehadiran per hari, bulan, dan per anggota."],
   pengumuman: ["Pengumuman", "Kirim info ke semua anggota."],
   checklist: ["Checklist", "Barang yang harus dibawa, bisa dicentang."],
-  akun: ["Akun", "Profil dan pengaturan keamanan."],
 };
 
 export default function Fitur({ params }) {
   const { nama } = use(params);
-  const [judul, isi] = JUDUL[nama] || ["Fitur", "Fitur tidak ditemukan."];
+  const user = useUser();
+  if (user === undefined) return <KnotLoader label="Memeriksa akun…" />;
+
+  let isi;
+  if (nama === "absen") isi = <Absen user={user} />;
+  else if (nama === "rekap") isi = <Rekap user={user} />;
+  else if (nama === "akun") isi = <Akun user={user} />;
+  else {
+    const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];
+    isi = (
+      <div className="fitur-card">
+        <div className="eyebrow">Fitur</div>
+        <h2>{judul}</h2>
+        <p>{teks}</p>
+        <div className="empty">Sedang disiapkan. Akan tersedia di versi berikutnya.</div>
+      </div>
+    );
+  }
+
   return (
     <>
-      <nav className="nav">
-        <a href="/home" className="brand">
-          <span className="brand-mark"><Logo size={24} /></span>
-          Zylra
-        </a>
-        <div className="nav-actions"><ThemeToggle /></div>
-      </nav>
+      <AppNav />
       <main className="fitur-page">
         <a href="/home" className="back"><Icon name="arrowL" size={18} /> Kembali</a>
-        <div className="fitur-card">
-          <div className="eyebrow">Fitur</div>
-          <h2>{judul}</h2>
-          <p>{isi}</p>
-          <div className="empty">Belum ada data. Fitur ini sedang disiapkan.</div>
-        </div>
+        {isi}
       </main>
     </>
   );

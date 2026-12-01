@@ -1,0 +1,100 @@
+"use client";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { signOut } from "firebase/auth";
+import { auth } from "../lib/firebase";
+import Icon from "./Icon";
+import Logo from "./Logo";
+import ThemeToggle from "./Theme";
+
+const MENU = [
+  { href: "/home", ic: "home", t: "Beranda" },
+  { href: "/fitur/absen", ic: "check", t: "Absen" },
+  { href: "/fitur/rekap", ic: "chart", t: "Rekap" },
+  { href: "/fitur/jadwal", ic: "cal", t: "Jadwal" },
+  { href: "/fitur/pengumuman", ic: "bell", t: "Pengumuman" },
+  { href: "/fitur/checklist", ic: "list", t: "Checklist" },
+  { href: "/fitur/akun", ic: "user", t: "Akun" },
+];
+
+// Bar atas dengan tombol menu (hamburger) dan laci samping.
+export default function AppNav() {
+  const [buka, setBuka] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => { setBuka(false); }, [pathname]);
+  useEffect(() => {
+    const esc = (e) => e.key === "Escape" && setBuka(false);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, []);
+
+  async function keluar() {
+    await signOut(auth);
+    router.replace("/");
+  }
+
+  return (
+    <>
+      <nav className="nav">
+        <div className="nav-left">
+          <button className="icon-btn" onClick={() => setBuka(true)} aria-label="Buka menu">
+            <Icon name="menu" size={20} />
+          </button>
+          <a href="/home" className="brand">
+            <span className="brand-mark"><Logo size={22} /></span>
+            Zylra
+          </a>
+        </div>
+        <ThemeToggle />
+      </nav>
+
+      <div className={`drawer-bg ${buka ? "on" : ""}`} onClick={() => setBuka(false)} />
+      <aside className={`drawer ${buka ? "on" : ""}`} aria-hidden={!buka}>
+        <div className="drawer-head">
+          <div className="brand">
+            <span className="brand-mark"><Logo size={22} /></span>
+            <span>Zylra</span>
+          </div>
+          <button className="icon-btn" onClick={() => setBuka(false)} aria-label="Tutup menu">
+            <Icon name="close" size={20} />
+          </button>
+        </div>
+
+        <div className="drawer-sec">Menu</div>
+        <ul className="drawer-list">
+          {MENU.map((m) => (
+            <li key={m.href}>
+              <a href={m.href} className={`drawer-item ${pathname === m.href ? "on" : ""}`}>
+                <Icon name={m.ic} size={20} />
+                <span>{m.t}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div className="drawer-sec">Pengaturan</div>
+        <ul className="drawer-list">
+          <li>
+            <a href="/fitur/akun" className="drawer-item">
+              <Icon name="settings" size={20} />
+              <span>Profil & keamanan</span>
+            </a>
+          </li>
+          <li>
+            <div className="drawer-item">
+              <Icon name="moon" size={20} />
+              <span>Tema putih / hitam</span>
+              <span className="drawer-note"><ThemeToggle /></span>
+            </div>
+          </li>
+        </ul>
+
+        <button className="btn btn-ghost drawer-logout" onClick={keluar}>
+          <Icon name="logout" size={18} /> Keluar
+        </button>
+      </aside>
+    </>
+  );
+}

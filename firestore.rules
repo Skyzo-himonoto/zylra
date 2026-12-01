@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Absen: setiap orang hanya bisa membaca dan menulis catatannya sendiri.
+    match /absen/{id} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["uid", "nama", "tanggal", "jam", "status", "created_at"])
+        && request.resource.data.status in ["Hadir", "Telat"]
+        && id == request.auth.uid + "_" + request.resource.data.tanggal;
+      allow update, delete: if false;
+    }
+    // Semua koleksi lain ditolak sampai ada aturan yang jelas.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -145,3 +145,33 @@ h1 span { color: var(--muted); }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .layer { transform: none !important; }
 }
+
+/* ===== Menu hamburger (laci samping) ===== */
+.nav-left { display: flex; align-items: center; gap: 12px; }
+.drawer-bg { position: fixed; inset: 0; background: rgba(15,23,42,.28); opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 60; }
+.drawer-bg.on { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); background: var(--card); border-right: 1px solid var(--line); box-shadow: var(--shadow-hover); transform: translateX(-102%); transition: transform .38s cubic-bezier(.2,.8,.2,1); z-index: 70; padding: 18px 16px 22px; display: flex; flex-direction: column; overflow-y: auto; }
+.drawer.on { transform: none; }
+.drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.drawer-sec { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 16px 10px 8px; }
+.drawer-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.drawer-item { display: flex; align-items: center; gap: 12px; padding: 12px 12px; border-radius: 14px; color: var(--ink); text-decoration: none; font-weight: 600; transition: background .2s, transform .15s; cursor: pointer; }
+.drawer-item:hover { background: var(--tint); }
+.drawer-item:active { transform: scale(.98); background: var(--tint); }
+.drawer-item.on { background: var(--accent); color: var(--accent-ink); }
+.drawer-note { margin-left: auto; }
+.drawer-logout { margin-top: auto; width: 100%; }
+.nav .icon-btn { flex: none; }
+
+/* ===== Isi fitur ===== */
+.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+.stat-row > div { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.stat-row span { display: block; font-size: .75rem; color: var(--muted); margin-bottom: 4px; }
+.stat-row b { font-size: 1.1rem; }
+.tag-hadir { color: var(--ok); }
+.tag-telat { color: #dc2626; }
+.big-btn { padding: 18px; font-size: 1.05rem; margin-top: 12px; }
+.note { margin-top: 14px; color: var(--muted); font-size: .92rem; }
+.list { list-style: none; margin-top: 14px; border-top: 1px solid var(--line); }
+.list li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); align-items: center; font-size: .93rem; }
+.fitur-card .auth-form { gap: 14px; }

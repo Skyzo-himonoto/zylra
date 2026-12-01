@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import KnotLoader from "../../components/KnotLoader";
-import Logo from "../../components/Logo";
+import AppNav from "../../components/AppNav";
 import Icon from "../../components/Icon";
-import ThemeToggle from "../../components/Theme";
 
 const MENU = [
   { id: "absen", ic: "check", t: "Absen", d: "Catat kehadiran hari ini" },
@@ -36,18 +35,7 @@ export default function Home() {
 
   return (
     <>
-      <nav className="nav">
-        <a href="/home" className="brand">
-          <span className="brand-mark"><Logo size={24} /></span>
-          Zylra
-        </a>
-        <div className="nav-actions">
-          <ThemeToggle />
-          <button className="btn btn-ghost" onClick={async () => { await signOut(auth); router.replace("/"); }}>
-            <Icon name="logout" size={18} /> Keluar
-          </button>
-        </div>
-      </nav>
+      <AppNav />
 
       <main className="home-page">
         <section className="home-hello">
