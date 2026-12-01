@@ -10,20 +10,14 @@ export default function Parallax() {
     let ticking = false;
     const update = () => {
       const y = window.scrollY;
-      layers.forEach((el) => {
-        const s = parseFloat(el.dataset.speed);
-        el.style.transform = `translate3d(0, ${y * s}px, 0)`;
-      });
+      layers.forEach((el) => { el.style.transform = `translate3d(0, ${y * parseFloat(el.dataset.speed)}px, 0)`; });
       ticking = false;
     };
-    const onScroll = () => {
-      if (!ticking) { requestAnimationFrame(update); ticking = true; }
-    };
+    const onScroll = () => { if (!ticking) { requestAnimationFrame(update); ticking = true; } };
     window.addEventListener("scroll", onScroll, { passive: true });
     update();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
   return (
     <div ref={ref} aria-hidden="true">
       <div className="layer sun" data-speed="-0.15" />

@@ -5,6 +5,7 @@ import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import KnotLoader from "../../components/KnotLoader";
 import Logo from "../../components/Logo";
+import ThemeToggle from "../../components/Theme";
 
 function pesanError(code) {
   const m = {
@@ -48,9 +49,10 @@ export default function Daftar() {
 
   return (
     <main className="auth-page">
+      <div style={{ position: "fixed", top: 14, right: 14 }}><ThemeToggle /></div>
       <div className="auth-card">
         <a href="/" className="auth-brand">
-          <span className="brand-mark"><Logo size={26} /></span>
+          <span className="brand-mark"><Logo size={24} /></span>
           <span>Zylra</span>
         </a>
         <div className="eyebrow">Akun baru</div>
