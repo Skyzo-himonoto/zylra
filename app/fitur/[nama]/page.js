@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import Jadwal from "../../../components/Jadwal";
+import Pengumuman from "../../../components/Pengumuman";
+import { ambilRole, pastikanProfil } from "../../../lib/peran";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, updateProfile } from "firebase/auth";
 import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from "firebase/firestore";
@@ -13,10 +16,15 @@ import { tanggalWIB, jamWIB, statusDari } from "../../../lib/waktu";
 function useUser() {
   const router = useRouter();
   const [user, setUser] = useState(undefined);
+  const [role, setRole] = useState("anggota");
   useEffect(() => {
-    return onAuthStateChanged(auth, (u) => (u ? setUser(u) : router.replace("/masuk")));
+    return onAuthStateChanged(auth, async (u) => {
+      if (!u) return router.replace("/masuk");
+      try { setRole(await pastikanProfil(u)); } catch { setRole("anggota"); }
+      setUser(u);
+    });
   }, [router]);
-  return user;
+  return { user, role };
 }
 
 function Absen({ user }) {
@@ -133,21 +141,22 @@ function Akun({ user }) {
 }
 
 const SEGERA = {
-  jadwal: ["Jadwal", "Latihan dan lomba dengan hitung mundur."],
-  pengumuman: ["Pengumuman", "Kirim info ke semua anggota."],
   checklist: ["Checklist", "Barang yang harus dibawa, bisa dicentang."],
 };
 
 export default function Fitur({ params }) {
   // Next 14: params adalah objek biasa (bukan promise), jadi tidak pakai use().
   const nama = params.nama;
-  const user = useUser();
+  const { user, role } = useUser();
   if (user === undefined) return <KnotLoader label="Memeriksa akun…" />;
+  const admin = role === "admin";
 
   let isi;
   if (nama === "absen") isi = <Absen user={user} />;
   else if (nama === "rekap") isi = <Rekap user={user} />;
   else if (nama === "akun") isi = <Akun user={user} />;
+  else if (nama === "jadwal") isi = <Jadwal admin={admin} />;
+  else if (nama === "pengumuman") isi = <Pengumuman admin={admin} nama={user.displayName || user.email} />;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];
     isi = (
