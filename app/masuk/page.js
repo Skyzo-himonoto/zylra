@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import KnotLoader from "../../components/KnotLoader";
+import Logo from "../../components/Logo";
 
 function pesanError(code) {
   const m = {
@@ -47,7 +48,7 @@ export default function Masuk() {
     <main className="auth-page">
       <div className="auth-card">
         <a href="/" className="auth-brand">
-          <span className="brand-mark">✓</span>
+          <span className="brand-mark"><Logo size={26} /></span>
           <span>Zylra</span>
         </a>
         <div className="eyebrow">Selamat datang kembali</div>
@@ -69,7 +70,7 @@ export default function Masuk() {
 
           {err ? <div className="auth-err">{err}</div> : null}
 
-          <button type="submit" className="btn-primary btn-block" disabled={busy}>
+          <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
             {busy ? "Memproses…" : "Masuk"}
           </button>
         </form>

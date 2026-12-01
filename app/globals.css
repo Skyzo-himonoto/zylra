@@ -100,3 +100,8 @@ h1 span { color: var(--accent); }
 .home-top .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; }
 .btn-ghost { background: var(--card); border: 1px solid var(--line); color: var(--ink); padding: 10px 16px; border-radius: 12px; font-weight: 700; cursor: pointer; }
 .home-hello h2 { font-size: 2rem; font-weight: 800; margin: 6px 0 10px; }
+
+/* perbaikan tombol di halaman auth & home */
+.btn { border: 0; cursor: pointer; font: inherit; }
+.btn-ghost { border: 1px solid var(--line); }
+.brand-mark { background: linear-gradient(135deg, #0f3d5e, #0a2540); }

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import KnotLoader from "../../components/KnotLoader";
+import Logo from "../../components/Logo";
 
 export default function Home() {
   const router = useRouter();
@@ -23,10 +24,10 @@ export default function Home() {
     <main className="home-page">
       <header className="home-top">
         <div className="brand">
-          <span className="brand-mark">✓</span>
+          <span className="brand-mark"><Logo size={26} /></span>
           <span>Zylra</span>
         </div>
-        <button className="btn-ghost" onClick={async () => { await signOut(auth); router.replace("/"); }}>Keluar</button>
+        <button className="btn btn-ghost" onClick={async () => { await signOut(auth); router.replace("/"); }}>Keluar</button>
       </header>
       <section className="home-hello">
         <div className="eyebrow">Halo</div>
