@@ -1,4 +1,5 @@
 import Parallax from "../components/Parallax";
+import Atmosfer from "../components/Atmosfer";
 import Icon from "../components/Icon";
 import Logo from "../components/Logo";
 import ThemeToggle from "../components/Theme";
@@ -27,6 +28,7 @@ export default function Home() {
       </nav>
 
       <section className="hero">
+        <Atmosfer />
         <Parallax />
         <div className="hero-text">
           <div className="eyebrow">Absensi eskul</div>
