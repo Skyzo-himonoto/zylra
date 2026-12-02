@@ -1,4 +1,3 @@
-import Parallax from "../components/Parallax";
 import Atmosfer from "../components/Atmosfer";
 import Icon from "../components/Icon";
 import Logo from "../components/Logo";
@@ -29,7 +28,6 @@ export default function Home() {
 
       <section className="hero">
         <Atmosfer />
-        <Parallax />
         <div className="hero-text">
           <div className="eyebrow">Absensi eskul</div>
           <h1>Hadir tepat waktu, <span>tanpa ribet</span></h1>
