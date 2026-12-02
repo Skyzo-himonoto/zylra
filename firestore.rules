@@ -14,15 +14,16 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // Absen: hanya catatan milik sendiri.
+    // Absen: dicatat hanya oleh server (Admin SDK). Klien hanya bisa membaca catatannya sendiri.
     match /absen/{id} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(["uid", "nama", "tanggal", "jam", "status", "created_at"])
-        && request.resource.data.status in ["Hadir", "Telat"]
-        && id == request.auth.uid + "_" + request.resource.data.tanggal;
-      allow update, delete: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Sesi absen: dibuat dan diatur admin; dibaca semua yang login.
+    match /sesi/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
     }
 
     // Jadwal dan pengumuman: semua yang login bisa membaca, hanya admin yang menulis.

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Jadwal from "../../../components/Jadwal";
 import Pengumuman from "../../../components/Pengumuman";
+import AbsenQR from "../../../components/AbsenQR";
 import { ambilRole, pastikanProfil } from "../../../lib/peran";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, updateProfile } from "firebase/auth";
@@ -152,7 +153,7 @@ export default function Fitur({ params }) {
   const admin = role === "admin";
 
   let isi;
-  if (nama === "absen") isi = <Absen user={user} />;
+  if (nama === "absen") isi = <AbsenQR />;
   else if (nama === "rekap") isi = <Rekap user={user} />;
   else if (nama === "akun") isi = <Akun user={user} />;
   else if (nama === "jadwal") isi = <Jadwal admin={admin} />;
