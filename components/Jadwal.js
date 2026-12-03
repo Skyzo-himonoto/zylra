@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, query, orderBy, getDocs, addDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
 import KnotLoader from "./KnotLoader";
 import { tanggalWIB } from "../lib/waktu";
 
-// Daftar jadwal: semua pengguna bisa melihat, hanya admin yang bisa menambah/hapus.
+// Jadwal: semua pengguna melihat; hanya admin menambah/hapus (dijaga RLS).
 export default function Jadwal({ admin }) {
   const [rows, setRows] = useState(null);
   const [form, setForm] = useState({ judul: "", tanggal: tanggalWIB(), jam: "15:00", tempat: "" });
@@ -14,28 +13,24 @@ export default function Jadwal({ admin }) {
   const [busy, setBusy] = useState(false);
 
   async function muat() {
-    try {
-      const s = await getDocs(query(collection(db, "jadwal"), orderBy("tanggal", "asc")));
-      setRows(s.docs.map((d) => ({ id: d.id, ...d.data() })));
-    } catch { setRows([]); }
+    const { data, error } = await supabase.from("jadwal").select("*").order("tanggal", { ascending: true });
+    setRows(error ? [] : data || []);
   }
   useEffect(() => { muat(); }, []);
 
   async function tambah(e) {
     e.preventDefault(); setBusy(true); setPesan("");
-    try {
-      await addDoc(collection(db, "jadwal"), { ...form, judul: form.judul.trim(), tempat: form.tempat.trim(), created_at: serverTimestamp() });
-      setForm({ ...form, judul: "", tempat: "" });
-      setPesan("Jadwal ditambahkan.");
-      muat();
-    } catch { setPesan("Gagal menyimpan. Pastikan kamu admin."); }
+    const { data: s } = await supabase.auth.getSession();
+    const { error } = await supabase.from("jadwal").insert({ judul: form.judul.trim(), tanggal: form.tanggal, jam: form.jam, tempat: form.tempat.trim(), dibuat_oleh: s.session?.user.id });
+    if (error) setPesan("Gagal menyimpan: " + error.message);
+    else { setForm({ ...form, judul: "", tempat: "" }); setPesan("Jadwal ditambahkan."); muat(); }
     setBusy(false);
   }
 
   async function hapus(id) {
     if (!confirm("Hapus jadwal ini?")) return;
-    try { await deleteDoc(doc(db, "jadwal", id)); muat(); }
-    catch { setPesan("Gagal menghapus."); }
+    const { error } = await supabase.from("jadwal").delete().eq("id", id);
+    if (error) setPesan("Gagal menghapus."); else muat();
   }
 
   if (rows === null) return <KnotLoader label="Memuat jadwal…" full={false} />;
@@ -56,7 +51,7 @@ export default function Jadwal({ admin }) {
                 <div className="jd-ic"><Icon name="cal" size={20} /></div>
                 <div className="jd-tx">
                   <b>{r.judul}</b>
-                  <span>{r.tanggal} · {r.jam} WIB{r.tempat ? ` · ${r.tempat}` : ""}</span>
+                  <span>{r.tanggal} · {String(r.jam).slice(0, 5)} WIB{r.tempat ? ` · ${r.tempat}` : ""}</span>
                 </div>
                 {admin ? <button className="icon-btn" onClick={() => hapus(r.id)} aria-label="Hapus jadwal"><Icon name="close" size={16} /></button> : null}
               </li>
@@ -64,7 +59,6 @@ export default function Jadwal({ admin }) {
           </ul>
         )}
       </div>
-
       {admin ? (
         <form className="fitur-card auth-form" onSubmit={tambah} style={{ marginTop: 14 }}>
           <div className="eyebrow">Admin</div>

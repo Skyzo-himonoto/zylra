@@ -1,23 +1,18 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../../lib/firebase";
+import { supabase } from "../../lib/supabase";
 import KnotLoader from "../../components/KnotLoader";
 import Logo from "../../components/Logo";
 import Icon from "../../components/Icon";
 import ThemeToggle from "../../components/Theme";
 
-function pesanError(code) {
-  const m = {
-    "auth/invalid-email": "Format email tidak valid.",
-    "auth/invalid-credential": "Email atau password salah.",
-    "auth/user-not-found": "Email atau password salah.",
-    "auth/wrong-password": "Email atau password salah.",
-    "auth/too-many-requests": "Terlalu banyak percobaan. Coba lagi nanti.",
-    "auth/network-request-failed": "Koneksi bermasalah. Cek internet kamu.",
-  };
-  return m[code] || "Gagal masuk. Coba lagi.";
+function pesanError(msg = "") {
+  if (/invalid login|invalid credentials/i.test(msg)) return "Email atau password salah.";
+  if (/email not confirmed/i.test(msg)) return "Email belum diverifikasi. Cek kotak masuk.";
+  if (/rate limit|too many/i.test(msg)) return "Terlalu banyak percobaan. Coba lagi nanti.";
+  if (/fetch|network/i.test(msg)) return "Koneksi bermasalah. Cek internet kamu.";
+  return "Gagal masuk. Coba lagi.";
 }
 
 export default function Masuk() {
@@ -34,14 +29,10 @@ export default function Masuk() {
     setErr("");
     if (!email.trim() || !pw) return setErr("Isi email dan password dulu.");
     setBusy(true);
-    try {
-      await signInWithEmailAndPassword(auth, email.trim(), pw);
-      setTransisi(true);
-      setTimeout(() => router.push("/home"), 1400);
-    } catch (ex) {
-      setErr(pesanError(ex.code));
-      setBusy(false);
-    }
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
+    if (error) { setErr(pesanError(error.message)); setBusy(false); return; }
+    setTransisi(true);
+    setTimeout(() => router.push("/home"), 1400);
   }
 
   if (transisi) return <KnotLoader label="Membuka dashboard…" />;

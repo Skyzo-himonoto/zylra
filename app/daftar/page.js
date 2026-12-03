@@ -1,20 +1,17 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { auth } from "../../lib/firebase";
+import { supabase } from "../../lib/supabase";
 import KnotLoader from "../../components/KnotLoader";
 import Logo from "../../components/Logo";
 import ThemeToggle from "../../components/Theme";
 
-function pesanError(code) {
-  const m = {
-    "auth/email-already-in-use": "Email ini sudah terdaftar. Coba masuk.",
-    "auth/invalid-email": "Format email tidak valid.",
-    "auth/weak-password": "Password minimal 6 karakter.",
-    "auth/network-request-failed": "Koneksi bermasalah. Cek internet kamu.",
-  };
-  return m[code] || "Gagal mendaftar. Coba lagi.";
+function pesanError(msg = "") {
+  if (/already registered|already been registered/i.test(msg)) return "Email ini sudah terdaftar. Coba masuk.";
+  if (/password/i.test(msg) && /6/.test(msg)) return "Password minimal 6 karakter.";
+  if (/invalid.*email/i.test(msg)) return "Format email tidak valid.";
+  if (/rate limit|too many/i.test(msg)) return "Terlalu banyak percobaan. Coba lagi nanti.";
+  return "Gagal mendaftar. Coba lagi.";
 }
 
 export default function Daftar() {
@@ -34,15 +31,15 @@ export default function Daftar() {
     if (pw.length < 6) return setErr("Password minimal 6 karakter.");
     if (pw !== pw2) return setErr("Konfirmasi password tidak sama.");
     setBusy(true);
-    try {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), pw);
-      await updateProfile(cred.user, { displayName: nama.trim() });
-      setTransisi(true);
-      setTimeout(() => router.push("/home"), 1400);
-    } catch (ex) {
-      setErr(pesanError(ex.code));
-      setBusy(false);
-    }
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password: pw,
+      options: { data: { nama: nama.trim() } },
+    });
+    if (error) { setErr(pesanError(error.message)); setBusy(false); return; }
+    if (!data.session) { setErr("Akun dibuat. Cek email untuk verifikasi, lalu masuk."); setBusy(false); return; }
+    setTransisi(true);
+    setTimeout(() => router.push("/home"), 1400);
   }
 
   if (transisi) return <KnotLoader label="Menyiapkan akunmu…" />;
@@ -60,22 +57,10 @@ export default function Daftar() {
         <p className="auth-sub">Cukup nama, email, dan password.</p>
 
         <form onSubmit={daftar} className="auth-form">
-          <label className="field">
-            <span>Nama</span>
-            <input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama lengkap" required />
-          </label>
-          <label className="field">
-            <span>Email</span>
-            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" required />
-          </label>
-          <label className="field">
-            <span>Password</span>
-            <input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Minimal 6 karakter" required />
-          </label>
-          <label className="field">
-            <span>Ulangi password</span>
-            <input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="Ketik ulang password" required />
-          </label>
+          <label className="field"><span>Nama</span><input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama lengkap" required /></label>
+          <label className="field"><span>Email</span><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" required /></label>
+          <label className="field"><span>Password</span><input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Minimal 6 karakter" required /></label>
+          <label className="field"><span>Ulangi password</span><input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="Ketik ulang password" required /></label>
 
           {err ? <div className="auth-err">{err}</div> : null}
 

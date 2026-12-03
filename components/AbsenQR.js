@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { collection, query, where, getDocs } from "firebase/firestore";
-import { auth, db } from "../lib/firebase";
+import { supabase } from "../lib/supabase";
 import { tanggalWIB } from "../lib/waktu";
 import Icon from "./Icon";
 
@@ -19,9 +18,10 @@ export default function AbsenQR() {
   const bisaScan = typeof window !== "undefined" && "BarcodeDetector" in window;
 
   useEffect(() => {
-    getDocs(query(collection(db, "sesi"), where("tanggal", "==", tanggalWIB())))
-      .then((s) => { const d = s.docs.map((x) => ({ id: x.id, ...x.data() })); setSesi(d); if (d[0]) setPilih(d[0].id); })
-      .catch(() => setPesan("Gagal memuat sesi."));
+    supabase.from("sesi").select("*").eq("tanggal", tanggalWIB()).then(({ data, error }) => {
+      if (error) return setPesan("Gagal memuat sesi.");
+      setSesi(data || []); if (data?.[0]) setPilih(data[0].id);
+    });
     return () => berhenti();
   }, []);
 
@@ -67,7 +67,8 @@ export default function AbsenQR() {
     setBusy(true); setPesan(""); setHasil(null);
     try {
       const pos = await lokasi();
-      const tok = await auth.currentUser.getIdToken();
+      const { data: ses } = await supabase.auth.getSession();
+      const tok = ses.session.access_token;
       const r = await fetch("/api/absen", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok },
@@ -104,7 +105,7 @@ export default function AbsenQR() {
           <label className="field" style={{ marginTop: 12 }}>
             <span>Sesi</span>
             <select value={pilih} onChange={(e) => setPilih(e.target.value)}>
-              {sesi.map((s) => <option key={s.id} value={s.id}>{s.nama} · {s.jam_buka}–{s.jam_tutup}</option>)}
+              {sesi.map((s) => <option key={s.id} value={s.id}>{s.nama} · {String(s.jam_buka).slice(0,5)}–{String(s.jam_tutup).slice(0,5)}</option>)}
             </select>
           </label>
 

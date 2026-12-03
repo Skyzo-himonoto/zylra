@@ -1,11 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, query, orderBy, getDocs, addDoc, deleteDoc, doc, serverTimestamp } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
 import KnotLoader from "./KnotLoader";
 
-// Pengumuman: semua pengguna bisa melihat, hanya admin yang bisa menulis dan menghapus.
+// Pengumuman: semua pengguna melihat; hanya admin menulis dan menghapus (dijaga RLS).
 export default function Pengumuman({ admin, nama }) {
   const [rows, setRows] = useState(null);
   const [form, setForm] = useState({ judul: "", isi: "" });
@@ -13,28 +12,24 @@ export default function Pengumuman({ admin, nama }) {
   const [busy, setBusy] = useState(false);
 
   async function muat() {
-    try {
-      const s = await getDocs(query(collection(db, "pengumuman"), orderBy("created_at", "desc")));
-      setRows(s.docs.map((d) => ({ id: d.id, ...d.data() })));
-    } catch { setRows([]); }
+    const { data, error } = await supabase.from("pengumuman").select("*").order("created_at", { ascending: false });
+    setRows(error ? [] : data || []);
   }
   useEffect(() => { muat(); }, []);
 
   async function tulis(e) {
     e.preventDefault(); setBusy(true); setPesan("");
-    try {
-      await addDoc(collection(db, "pengumuman"), { judul: form.judul.trim(), isi: form.isi.trim(), oleh: nama || "Admin", created_at: serverTimestamp() });
-      setForm({ judul: "", isi: "" });
-      setPesan("Pengumuman terbit.");
-      muat();
-    } catch { setPesan("Gagal menyimpan. Pastikan kamu admin."); }
+    const { data: s } = await supabase.auth.getSession();
+    const { error } = await supabase.from("pengumuman").insert({ judul: form.judul.trim(), isi: form.isi.trim(), oleh_id: s.session?.user.id, oleh_nama: nama || "Admin" });
+    if (error) setPesan("Gagal menyimpan: " + error.message);
+    else { setForm({ judul: "", isi: "" }); setPesan("Pengumuman terbit."); muat(); }
     setBusy(false);
   }
 
   async function hapus(id) {
     if (!confirm("Hapus pengumuman ini?")) return;
-    try { await deleteDoc(doc(db, "pengumuman", id)); muat(); }
-    catch { setPesan("Gagal menghapus."); }
+    const { error } = await supabase.from("pengumuman").delete().eq("id", id);
+    if (error) setPesan("Gagal menghapus."); else muat();
   }
 
   if (rows === null) return <KnotLoader label="Memuat pengumuman…" full={false} />;
@@ -51,7 +46,6 @@ export default function Pengumuman({ admin, nama }) {
           {pesan ? <div className="note">{pesan}</div> : null}
         </form>
       ) : null}
-
       <div className="fitur-card" style={{ marginTop: admin ? 14 : 0 }}>
         <div className="eyebrow">Terbaru</div>
         <h2>Pengumuman</h2>
@@ -65,7 +59,7 @@ export default function Pengumuman({ admin, nama }) {
                 <div className="jd-tx">
                   <b>{r.judul}</b>
                   <span>{r.isi}</span>
-                  <small>{r.oleh}</small>
+                  <small>{r.oleh_nama}</small>
                 </div>
                 {admin ? <button className="icon-btn" onClick={() => hapus(r.id)} aria-label="Hapus pengumuman"><Icon name="close" size={16} /></button> : null}
               </li>

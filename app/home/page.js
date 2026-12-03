@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "../../lib/firebase";
-import KnotLoader from "../../components/KnotLoader";
+import { supabase } from "../../lib/supabase";
 import AppNav from "../../components/AppNav";
+import KnotLoader from "../../components/KnotLoader";
 import Icon from "../../components/Icon";
 
 const MENU = [
@@ -18,32 +17,32 @@ const MENU = [
 
 export default function Home() {
   const router = useRouter();
-  const [user, setUser] = useState(undefined);
+  const [nama, setNama] = useState(undefined);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
-      if (!u) router.replace("/masuk");
-      else setUser(u);
+    supabase.auth.getSession().then(({ data }) => {
+      const u = data.session?.user;
+      if (!u) return router.replace("/masuk");
+      setNama(u.user_metadata?.nama || u.email || "");
     });
-    return () => unsub();
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (!session) router.replace("/masuk");
+    });
+    return () => sub.subscription.unsubscribe();
   }, [router]);
 
-  if (!user) return <KnotLoader label="Memeriksa akun…" />;
-
-  const nama = user.displayName || user.email || "";
-  const depan = nama.split(" ")[0];
+  if (nama === undefined) return <KnotLoader label="Memeriksa akun…" />;
+  const depan = (nama || "").split(" ")[0];
 
   return (
     <>
       <AppNav />
-
       <main className="home-page">
         <section className="home-hello">
           <div className="eyebrow">Halo</div>
           <h2>{depan}</h2>
           <p>Pilih fitur yang ingin kamu buka.</p>
         </section>
-
         <section className="home-section">
           <h3>Fitur</h3>
           <div className="grid">

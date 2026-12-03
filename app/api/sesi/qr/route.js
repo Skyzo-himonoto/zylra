@@ -1,21 +1,21 @@
-// GET /api/sesi/qr?sesi=ID  → kode QR terbaru untuk sesi (hanya admin).
-import { adminAuth, adminDb } from "../../../../lib/admin";
+// GET /api/sesi/qr?sesi=ID → kode QR terbaru (hanya admin).
+import { adminDb, userDariToken } from "../../../../lib/supabaseServer";
 import { buatKodeQR } from "../../../../lib/sesi";
 
 export const runtime = "nodejs";
 
 export async function GET(req) {
   try {
-    const header = req.headers.get("authorization") || "";
-    if (!header.startsWith("Bearer ")) return Response.json({ error: "Belum login." }, { status: 401 });
-    const decoded = await adminAuth().verifyIdToken(header.slice(7));
-    const me = await adminDb().collection("users").doc(decoded.uid).get();
-    if (!me.exists || me.data().role !== "admin") return Response.json({ error: "Hanya admin." }, { status: 403 });
+    const user = await userDariToken(req);
+    if (!user) return Response.json({ error: "Belum login." }, { status: 401 });
+    const db = adminDb();
+    const { data: me } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (me?.role !== "admin") return Response.json({ error: "Hanya admin." }, { status: 403 });
 
     const sesiId = new URL(req.url).searchParams.get("sesi") || "";
-    if (!/^[A-Za-z0-9_-]{1,100}$/.test(sesiId)) return Response.json({ error: "Sesi tidak valid." }, { status: 400 });
-    const s = await adminDb().collection("sesi").doc(sesiId).get();
-    if (!s.exists) return Response.json({ error: "Sesi tidak ditemukan." }, { status: 404 });
+    if (!/^[0-9a-f-]{36}$/i.test(sesiId)) return Response.json({ error: "Sesi tidak valid." }, { status: 400 });
+    const { data: s } = await db.from("sesi").select("id").eq("id", sesiId).maybeSingle();
+    if (!s) return Response.json({ error: "Sesi tidak ditemukan." }, { status: 404 });
 
     return Response.json(buatKodeQR(sesiId));
   } catch (e) {

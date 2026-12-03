@@ -1,94 +1,43 @@
 "use client";
 import { useEffect, useState } from "react";
-import Jadwal from "../../../components/Jadwal";
-import Pengumuman from "../../../components/Pengumuman";
-import AbsenQR from "../../../components/AbsenQR";
-import { ambilRole, pastikanProfil } from "../../../lib/peran";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged, updateProfile } from "firebase/auth";
-import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "../../../lib/firebase";
+import { supabase } from "../../../lib/supabase";
+import { ambilRole } from "../../../lib/peran";
 import AppNav from "../../../components/AppNav";
 import KnotLoader from "../../../components/KnotLoader";
 import Icon from "../../../components/Icon";
-import { tanggalWIB, jamWIB, statusDari } from "../../../lib/waktu";
+import Jadwal from "../../../components/Jadwal";
+import Pengumuman from "../../../components/Pengumuman";
+import AbsenQR from "../../../components/AbsenQR";
+import { tanggalWIB } from "../../../lib/waktu";
 
-// Hook: ambil pengguna yang sedang login, atau arahkan ke halaman masuk.
+// Hook: ambil pengguna login + peran dari Supabase, atau arahkan ke halaman masuk.
 function useUser() {
   const router = useRouter();
   const [user, setUser] = useState(undefined);
   const [role, setRole] = useState("anggota");
   useEffect(() => {
-    return onAuthStateChanged(auth, async (u) => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      const u = data.session?.user;
       if (!u) return router.replace("/masuk");
-      try { setRole(await pastikanProfil(u)); } catch { setRole("anggota"); }
+      setRole(await ambilRole(u.id));
       setUser(u);
     });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => { if (!session) router.replace("/masuk"); });
+    return () => sub.subscription.unsubscribe();
   }, [router]);
   return { user, role };
-}
-
-function Absen({ user }) {
-  const [hari, setHari] = useState(null); // data absen hari ini
-  const [busy, setBusy] = useState(false);
-  const [pesan, setPesan] = useState("");
-  const tgl = tanggalWIB();
-  const idHari = `${user.uid}_${tgl}`;
-
-  useEffect(() => {
-    getDoc(doc(db, "absen", idHari)).then((s) => setHari(s.exists() ? s.data() : null)).catch(() => setHari(null));
-  }, [idHari]);
-
-  async function absen() {
-    setBusy(true); setPesan("");
-    const jam = jamWIB();
-    try {
-      await setDoc(doc(db, "absen", idHari), { uid: user.uid, nama: user.displayName || user.email, tanggal: tgl, jam, status: statusDari(jam), created_at: serverTimestamp() });
-      setHari({ tanggal: tgl, jam, status: statusDari(jam) });
-      setPesan("Absen tercatat.");
-    } catch (e) {
-      setPesan("Gagal mencatat absen. Coba lagi.");
-    }
-    setBusy(false);
-  }
-
-  return (
-    <div className="fitur-card">
-      <div className="eyebrow">Hari ini · {tgl}</div>
-      <h2>Absen</h2>
-      {hari ? (
-        <>
-          <p>Kamu sudah absen hari ini.</p>
-          <div className="stat-row">
-            <div><span>Jam</span><b>{hari.jam}</b></div>
-            <div><span>Status</span><b className={hari.status === "Telat" ? "tag-telat" : "tag-hadir"}>{hari.status}</b></div>
-          </div>
-        </>
-      ) : (
-        <>
-          <p>Tekan tombol untuk mencatat kehadiran kamu sekarang.</p>
-          <button className="btn btn-primary btn-block big-btn" onClick={absen} disabled={busy}>
-            <Icon name="check" size={20} /> {busy ? "Mencatat…" : "Absen sekarang"}
-          </button>
-        </>
-      )}
-      {pesan ? <div className="note">{pesan}</div> : null}
-    </div>
-  );
 }
 
 function Rekap({ user }) {
   const [rows, setRows] = useState(null);
   useEffect(() => {
-    getDocs(query(collection(db, "absen"), where("uid", "==", user.uid)))
-      .then((s) => setRows(s.docs.map((d) => d.data()).sort((a, b) => (b.tanggal || "").localeCompare(a.tanggal || "")).slice(0, 60)))
-      .catch(() => setRows([]));
-  }, [user.uid]);
-
+    supabase.from("absen").select("*").eq("user_id", user.id).order("tanggal", { ascending: false }).limit(60)
+      .then(({ data, error }) => setRows(error ? [] : data || []));
+  }, [user.id]);
   if (rows === null) return <KnotLoader label="Memuat rekap…" full={false} />;
   const hadir = rows.filter((r) => r.status === "Hadir").length;
   const telat = rows.filter((r) => r.status === "Telat").length;
-
   return (
     <div className="fitur-card">
       <div className="eyebrow">Kehadiran kamu</div>
@@ -98,14 +47,12 @@ function Rekap({ user }) {
         <div><span>Telat</span><b className="tag-telat">{telat}</b></div>
         <div><span>Total</span><b>{rows.length}</b></div>
       </div>
-      {rows.length === 0 ? (
-        <div className="empty">Belum ada catatan absen.</div>
-      ) : (
+      {rows.length === 0 ? <div className="empty">Belum ada catatan absen.</div> : (
         <ul className="list">
           {rows.map((r) => (
-            <li key={r.tanggal}>
+            <li key={r.id}>
               <span>{r.tanggal}</span>
-              <span>{r.jam}</span>
+              <span>{String(r.jam).slice(0, 5)}</span>
               <b className={r.status === "Telat" ? "tag-telat" : "tag-hadir"}>{r.status}</b>
             </li>
           ))}
@@ -116,13 +63,13 @@ function Rekap({ user }) {
 }
 
 function Akun({ user }) {
-  const [nama, setNama] = useState(user.displayName || "");
+  const [nama, setNama] = useState(user.user_metadata?.nama || "");
   const [pesan, setPesan] = useState("");
   const [busy, setBusy] = useState(false);
   async function simpan(e) {
     e.preventDefault(); setBusy(true); setPesan("");
-    try { await updateProfile(user, { displayName: nama.trim() }); setPesan("Nama disimpan."); }
-    catch { setPesan("Gagal menyimpan."); }
+    const { error } = await supabase.from("profiles").update({ nama: nama.trim() }).eq("id", user.id);
+    if (error) setPesan("Gagal menyimpan."); else { await supabase.auth.updateUser({ data: { nama: nama.trim() } }); setPesan("Nama disimpan."); }
     setBusy(false);
   }
   return (
@@ -146,7 +93,7 @@ const SEGERA = {
 };
 
 export default function Fitur({ params }) {
-  // Next 14: params adalah objek biasa (bukan promise), jadi tidak pakai use().
+  // Next 14: params adalah objek biasa.
   const nama = params.nama;
   const { user, role } = useUser();
   if (user === undefined) return <KnotLoader label="Memeriksa akun…" />;
@@ -157,7 +104,7 @@ export default function Fitur({ params }) {
   else if (nama === "rekap") isi = <Rekap user={user} />;
   else if (nama === "akun") isi = <Akun user={user} />;
   else if (nama === "jadwal") isi = <Jadwal admin={admin} />;
-  else if (nama === "pengumuman") isi = <Pengumuman admin={admin} nama={user.displayName || user.email} />;
+  else if (nama === "pengumuman") isi = <Pengumuman admin={admin} nama={user.user_metadata?.nama || user.email} />;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];
     isi = (

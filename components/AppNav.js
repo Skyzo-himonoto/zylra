@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { signOut } from "firebase/auth";
-import { auth } from "../lib/firebase";
+import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
 import Logo from "./Logo";
 import ThemeToggle from "./Theme";
@@ -31,7 +30,7 @@ export default function AppNav() {
   }, []);
 
   async function keluar() {
-    await signOut(auth);
+    await supabase.auth.signOut();
     router.replace("/");
   }
 

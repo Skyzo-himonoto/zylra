@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, query, where, getDocs, addDoc, serverTimestamp } from "firebase/firestore";
 import QRCode from "qrcode";
-import { auth, db } from "../lib/firebase";
+import { supabase } from "../lib/supabase";
 import { tanggalWIB } from "../lib/waktu";
 import Icon from "./Icon";
 
@@ -11,16 +10,16 @@ export default function AdminSesi() {
   const [daftar, setDaftar] = useState([]);
   const [aktif, setAktif] = useState(null);
   const [qrImg, setQrImg] = useState("");
-  const [sisa, setSisa] = useState(0);
   const [pesan, setPesan] = useState("");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ nama: "Latihan", tanggal: tanggalWIB(), jam_buka: "14:30", jam_telat: "15:00", jam_tutup: "16:00", lat: "", lng: "", radius: "100" });
 
   async function muat() {
-    const s = await getDocs(query(collection(db, "sesi"), where("tanggal", "==", tanggalWIB())));
-    setDaftar(s.docs.map((d) => ({ id: d.id, ...d.data() })));
+    const { data, error } = await supabase.from("sesi").select("*").eq("tanggal", tanggalWIB()).order("created_at", { ascending: false });
+    if (error) return setPesan("Gagal memuat sesi: " + error.message);
+    setDaftar(data || []);
   }
-  useEffect(() => { muat().catch(() => setPesan("Gagal memuat sesi.")); }, []);
+  useEffect(() => { muat(); }, []);
 
   // Ambil QR terbaru dari server setiap 5 detik
   useEffect(() => {
@@ -28,12 +27,12 @@ export default function AdminSesi() {
     let batal = false;
     async function ambil() {
       try {
-        const tok = await auth.currentUser.getIdToken();
-        const r = await fetch(`/api/sesi/qr?sesi=${encodeURIComponent(aktif)}`, { headers: { Authorization: "Bearer " + tok } });
+        const { data: s } = await supabase.auth.getSession();
+        const r = await fetch(`/api/sesi/qr?sesi=${encodeURIComponent(aktif)}`, { headers: { Authorization: "Bearer " + s.session.access_token } });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error);
         const url = await QRCode.toDataURL(j.kode, { margin: 1, width: 360, color: { dark: "#0f172a", light: "#ffffff" } });
-        if (!batal) { setQrImg(url); setSisa(j.sampai); }
+        if (!batal) setQrImg(url);
       } catch (e) { if (!batal) setPesan(e.message || "QR gagal dimuat."); }
     }
     ambil();
@@ -51,17 +50,15 @@ export default function AdminSesi() {
 
   async function buat(e) {
     e.preventDefault(); setBusy(true); setPesan("");
-    try {
-      if (!form.lat || !form.lng) throw new Error("Isi lokasi sekolah dulu.");
-      await addDoc(collection(db, "sesi"), {
-        nama: form.nama.trim(), tanggal: form.tanggal, jam_buka: form.jam_buka,
-        jam_telat: form.jam_telat, jam_tutup: form.jam_tutup,
-        lat: Number(form.lat), lng: Number(form.lng), radius: Number(form.radius) || 100,
-        dibuat_oleh: auth.currentUser.uid, created_at: serverTimestamp(),
-      });
-      setPesan("Sesi dibuat.");
-      muat();
-    } catch (ex) { setPesan(ex.message || "Gagal membuat sesi. Pastikan kamu admin."); }
+    const { data: s } = await supabase.auth.getSession();
+    const { error } = await supabase.from("sesi").insert({
+      nama: form.nama.trim(), tanggal: form.tanggal, jam_buka: form.jam_buka,
+      jam_telat: form.jam_telat, jam_tutup: form.jam_tutup,
+      lat: Number(form.lat), lng: Number(form.lng), radius: Number(form.radius) || 100,
+      dibuat_oleh: s.session?.user.id,
+    });
+    if (error) setPesan("Gagal membuat sesi: " + error.message);
+    else { setPesan("Sesi dibuat."); muat(); }
     setBusy(false);
   }
 
@@ -96,7 +93,7 @@ export default function AdminSesi() {
           <ul className="list list-cards">
             {daftar.map((s) => (
               <li key={s.id} onClick={() => setAktif(s.id)} style={{ cursor: "pointer" }}>
-                <div className="jd-tx"><b>{s.nama}</b><span>{s.jam_buka} – {s.jam_tutup} WIB · radius {s.radius} m</span></div>
+                <div className="jd-tx"><b>{s.nama}</b><span>{String(s.jam_buka).slice(0, 5)} – {String(s.jam_tutup).slice(0, 5)} WIB · radius {s.radius} m</span></div>
               </li>
             ))}
           </ul>

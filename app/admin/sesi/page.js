@@ -1,8 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../../../lib/firebase";
+import { supabase } from "../../../lib/supabase";
 import KnotLoader from "../../../components/KnotLoader";
 import AppNav from "../../../components/AppNav";
 import AdminSesi from "../../../components/AdminSesi";
@@ -10,11 +8,14 @@ import Icon from "../../../components/Icon";
 
 export default function Halaman() {
   const [status, setStatus] = useState("memuat");
-  useEffect(() => onAuthStateChanged(auth, async (u) => {
-    if (!u) return setStatus("belum");
-    const s = await getDoc(doc(db, "users", u.uid));
-    setStatus(s.exists() && s.data().role === "admin" ? "admin" : "bukan");
-  }), []);
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      const u = data.session?.user;
+      if (!u) return setStatus("belum");
+      const { data: p } = await supabase.from("profiles").select("role").eq("id", u.id).maybeSingle();
+      setStatus(p?.role === "admin" ? "admin" : "bukan");
+    });
+  }, []);
   if (status === "memuat") return <KnotLoader label="Memeriksa akses…" />;
   return (
     <>
