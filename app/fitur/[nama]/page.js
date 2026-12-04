@@ -12,6 +12,8 @@ import AbsenQR from "../../../components/AbsenQR";
 import Izin from "../../../components/Izin";
 import Kas from "../../../components/Kas";
 import Notifikasi from "../../../components/Notifikasi";
+import Statistik from "../../../components/Statistik";
+import Checklist from "../../../components/Checklist";
 
 function useUser() {
   const router = useRouter();
@@ -103,7 +105,7 @@ function Akun({ user }) {
   );
 }
 
-const SEGERA = { checklist: ["Checklist", "Barang yang harus dibawa, bisa dicentang."] };
+const SEGERA = {};
 
 export default function Fitur({ params }) {
   const nama = params.nama;
@@ -120,6 +122,8 @@ export default function Fitur({ params }) {
   else if (nama === "pengumuman") isi = <Pengumuman admin={admin} nama={namaUser} />;
   else if (nama === "izin") isi = <Izin user={user} admin={admin} />;
   else if (nama === "kas") isi = <Kas user={user} admin={admin} />;
+  else if (nama === "statistik") isi = <Statistik user={user} />;
+  else if (nama === "checklist") isi = <Checklist user={user} admin={admin} />;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];
     isi = (

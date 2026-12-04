@@ -14,6 +14,7 @@ const MENU = [
   { href: "/fitur/pengumuman", ic: "bell", t: "Pengumuman" },
   { href: "/fitur/izin", ic: "shield", t: "Izin" },
   { href: "/fitur/kas", ic: "chart", t: "Kas" },
+  { href: "/fitur/statistik", ic: "spark", t: "Statistik" },
   { href: "/fitur/checklist", ic: "list", t: "Checklist" },
   { href: "/fitur/akun", ic: "user", t: "Akun" },
 ];
