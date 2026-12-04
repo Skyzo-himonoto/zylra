@@ -19,7 +19,7 @@ export default function AbsenQR() {
 
   useEffect(() => {
     supabase.from("sesi").select("*").eq("tanggal", tanggalWIB()).then(({ data, error }) => {
-      if (error) return setPesan("Gagal memuat sesi.");
+      if (error) return setPesan("Gagal memuat sesi: " + error.message + (error.code ? " (" + error.code + ")" : ""));
       setSesi(data || []); if (data?.[0]) setPilih(data[0].id);
     });
     return () => berhenti();
