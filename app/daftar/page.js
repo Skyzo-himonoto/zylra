@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
 import KnotLoader from "../../components/KnotLoader";
 import Logo from "../../components/Logo";
-import ThemeToggle from "../../components/Theme";
 
 function pesanError(msg = "") {
   if (/already registered|already been registered/i.test(msg)) return "Email ini sudah terdaftar. Coba masuk.";
@@ -46,7 +45,6 @@ export default function Daftar() {
 
   return (
     <main className="auth-page">
-      <div style={{ position: "fixed", top: 14, right: 14 }}><ThemeToggle /></div>
       <div className="auth-card">
         <a href="/" className="auth-brand">
           <span className="brand-mark"><Logo size={24} /></span>

@@ -204,3 +204,5 @@ h1 span { color: var(--muted); }
 .qr-box img { width: min(300px, 80vw); border-radius: 16px; background: #fff; padding: 10px; box-shadow: var(--shadow); }
 select { background: var(--bg); border: 1px solid var(--line); color: var(--ink); border-radius: 14px; padding: 13px 14px; font: inherit; width: 100%; }
 .field select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px var(--tint); }
+
+.drawer-tema { width: 100%; border: 0; background: none; font: inherit; text-align: left; }

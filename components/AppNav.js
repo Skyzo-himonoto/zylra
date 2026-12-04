@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
 import Logo from "./Logo";
-import ThemeToggle from "./Theme";
+import ThemeToggle, { useTheme } from "./Theme";
 
 const MENU = [
   { href: "/home", ic: "home", t: "Beranda" },
@@ -19,6 +19,7 @@ const MENU = [
 // Bar atas dengan tombol menu (hamburger) dan laci samping.
 export default function AppNav() {
   const [buka, setBuka] = useState(false);
+  const { tema, ganti } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -82,11 +83,11 @@ export default function AppNav() {
             </a>
           </li>
           <li>
-            <div className="drawer-item">
+            <button type="button" className="drawer-item drawer-tema" onClick={ganti}>
               <Icon name="moon" size={20} />
               <span>Tema putih / hitam</span>
-              <span className="drawer-note"><ThemeToggle /></span>
-            </div>
+              <span className="drawer-note">{tema === "terang" ? "Gelap" : "Terang"}</span>
+            </button>
           </li>
         </ul>
 
