@@ -19,6 +19,7 @@ export async function GET(req) {
 
     return Response.json(buatKodeQR(sesiId));
   } catch (e) {
-    return Response.json({ error: "Gagal membuat QR." }, { status: 500 });
+    // Pesan ini tidak berisi kunci rahasia; hanya memberi tahu variabel yang belum diatur.
+    return Response.json({ error: "Gagal membuat QR: " + (e.message || "error tidak diketahui") }, { status: 500 });
   }
 }
