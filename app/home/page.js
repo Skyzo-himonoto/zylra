@@ -11,6 +11,8 @@ const MENU = [
   { id: "jadwal", ic: "cal", t: "Jadwal", d: "Latihan dan lomba" },
   { id: "rekap", ic: "chart", t: "Rekap", d: "Kehadiran per periode" },
   { id: "pengumuman", ic: "bell", t: "Pengumuman", d: "Info untuk semua anggota" },
+  { id: "izin", ic: "shield", t: "Izin", d: "Ajukan izin atau sakit" },
+  { id: "kas", ic: "chart", t: "Kas", d: "Kas bulanan per anggota" },
   { id: "checklist", ic: "list", t: "Checklist", d: "Barang yang dibawa" },
   { id: "akun", ic: "user", t: "Akun", d: "Profil dan keamanan" },
 ];

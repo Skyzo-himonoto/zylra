@@ -9,9 +9,10 @@ import Icon from "../../../components/Icon";
 import Jadwal from "../../../components/Jadwal";
 import Pengumuman from "../../../components/Pengumuman";
 import AbsenQR from "../../../components/AbsenQR";
-import { tanggalWIB } from "../../../lib/waktu";
+import Izin from "../../../components/Izin";
+import Kas from "../../../components/Kas";
+import Notifikasi from "../../../components/Notifikasi";
 
-// Hook: ambil pengguna login + peran dari Supabase, atau arahkan ke halaman masuk.
 function useUser() {
   const router = useRouter();
   const [user, setUser] = useState(undefined);
@@ -29,30 +30,37 @@ function useUser() {
   return { user, role };
 }
 
-function Rekap({ user }) {
+// Rekap: anggota melihat catatannya sendiri; admin melihat semua anggota.
+function Rekap({ user, admin }) {
   const [rows, setRows] = useState(null);
+  const [pesan, setPesan] = useState("");
   useEffect(() => {
-    supabase.from("absen").select("*").eq("user_id", user.id).order("tanggal", { ascending: false }).limit(60)
-      .then(({ data, error }) => setRows(error ? [] : data || []));
-  }, [user.id]);
+    let q = supabase.from("absen").select("*").order("tanggal", { ascending: false }).limit(admin ? 200 : 60);
+    if (!admin) q = q.eq("user_id", user.id);
+    q.then(({ data, error }) => {
+      if (error) setPesan("Gagal memuat: " + error.message);
+      setRows(error ? [] : data || []);
+    });
+  }, [user.id, admin]);
   if (rows === null) return <KnotLoader label="Memuat rekap…" full={false} />;
   const hadir = rows.filter((r) => r.status === "Hadir").length;
   const telat = rows.filter((r) => r.status === "Telat").length;
   return (
     <div className="fitur-card">
-      <div className="eyebrow">Kehadiran kamu</div>
+      <div className="eyebrow">{admin ? "Semua anggota" : "Kehadiran kamu"}</div>
       <h2>Rekap</h2>
       <div className="stat-row">
         <div><span>Hadir</span><b className="tag-hadir">{hadir}</b></div>
         <div><span>Telat</span><b className="tag-telat">{telat}</b></div>
         <div><span>Total</span><b>{rows.length}</b></div>
       </div>
+      {pesan ? <div className="note">{pesan}</div> : null}
       {rows.length === 0 ? <div className="empty">Belum ada catatan absen.</div> : (
         <ul className="list">
           {rows.map((r) => (
             <li key={r.id}>
-              <span>{r.tanggal}</span>
-              <span>{String(r.jam).slice(0, 5)}</span>
+              <span>{admin ? r.nama : r.tanggal}</span>
+              <span>{admin ? r.tanggal : String(r.jam).slice(0, 5)}</span>
               <b className={r.status === "Telat" ? "tag-telat" : "tag-hadir"}>{r.status}</b>
             </li>
           ))}
@@ -73,38 +81,45 @@ function Akun({ user }) {
     setBusy(false);
   }
   return (
-    <div className="fitur-card">
-      <div className="eyebrow">Profil</div>
-      <h2>Akun</h2>
-      <p>{user.email}</p>
-      <form onSubmit={simpan} className="auth-form" style={{ marginTop: 18 }}>
-        <label className="field"><span>Nama</span>
-          <input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama lengkap" required />
-        </label>
-        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Menyimpan…" : "Simpan"}</button>
-      </form>
-      {pesan ? <div className="note">{pesan}</div> : null}
-    </div>
+    <>
+      <div className="fitur-card">
+        <div className="eyebrow">Profil</div>
+        <h2>Akun</h2>
+        <p>{user.email}</p>
+        <form onSubmit={simpan} className="auth-form" style={{ marginTop: 18 }}>
+          <label className="field"><span>Nama</span>
+            <input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama lengkap" required />
+          </label>
+          <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Menyimpan…" : "Simpan"}</button>
+        </form>
+        {pesan ? <div className="note">{pesan}</div> : null}
+      </div>
+      <div className="fitur-card" style={{ marginTop: 14 }}>
+        <div className="eyebrow">Notifikasi</div>
+        <h3 className="card-title">Notifikasi di HP ini</h3>
+        <Notifikasi />
+      </div>
+    </>
   );
 }
 
-const SEGERA = {
-  checklist: ["Checklist", "Barang yang harus dibawa, bisa dicentang."],
-};
+const SEGERA = { checklist: ["Checklist", "Barang yang harus dibawa, bisa dicentang."] };
 
 export default function Fitur({ params }) {
-  // Next 14: params adalah objek biasa.
   const nama = params.nama;
   const { user, role } = useUser();
   if (user === undefined) return <KnotLoader label="Memeriksa akun…" />;
   const admin = role === "admin";
+  const namaUser = user.user_metadata?.nama || user.email;
 
   let isi;
   if (nama === "absen") isi = <AbsenQR />;
-  else if (nama === "rekap") isi = <Rekap user={user} />;
+  else if (nama === "rekap") isi = <Rekap user={user} admin={admin} />;
   else if (nama === "akun") isi = <Akun user={user} />;
   else if (nama === "jadwal") isi = <Jadwal admin={admin} />;
-  else if (nama === "pengumuman") isi = <Pengumuman admin={admin} nama={user.user_metadata?.nama || user.email} />;
+  else if (nama === "pengumuman") isi = <Pengumuman admin={admin} nama={namaUser} />;
+  else if (nama === "izin") isi = <Izin user={user} admin={admin} />;
+  else if (nama === "kas") isi = <Kas user={user} admin={admin} />;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];
     isi = (

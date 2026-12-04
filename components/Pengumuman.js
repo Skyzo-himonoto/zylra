@@ -22,7 +22,14 @@ export default function Pengumuman({ admin, nama }) {
     const { data: s } = await supabase.auth.getSession();
     const { error } = await supabase.from("pengumuman").insert({ judul: form.judul.trim(), isi: form.isi.trim(), oleh_id: s.session?.user.id, oleh_nama: nama || "Admin" });
     if (error) setPesan("Gagal menyimpan: " + error.message);
-    else { setForm({ judul: "", isi: "" }); setPesan("Pengumuman terbit."); muat(); }
+    else {
+      fetch("/api/push/kirim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.session.access_token },
+        body: JSON.stringify({ judul: form.judul.trim(), isi: form.isi.trim() }),
+      }).catch(() => {});
+      setForm({ judul: "", isi: "" }); setPesan("Pengumuman terbit dan notifikasi dikirim."); muat();
+    }
     setBusy(false);
   }
 
