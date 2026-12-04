@@ -5,6 +5,7 @@ import { supabase } from "../../lib/supabase";
 import AppNav from "../../components/AppNav";
 import KnotLoader from "../../components/KnotLoader";
 import Icon from "../../components/Icon";
+import { ambilRole } from "../../lib/peran";
 
 const MENU = [
   { id: "absen", ic: "check", t: "Absen", d: "Catat kehadiran hari ini" },
@@ -21,12 +22,14 @@ const MENU = [
 export default function Home() {
   const router = useRouter();
   const [nama, setNama] = useState(undefined);
+  const [role, setRole] = useState("anggota");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       const u = data.session?.user;
       if (!u) return router.replace("/masuk");
       setNama(u.user_metadata?.nama || u.email || "");
+      setRole(await ambilRole(u.id));
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       if (!session) router.replace("/masuk");
@@ -45,6 +48,14 @@ export default function Home() {
           <div className="eyebrow">Halo</div>
           <h2>{depan}</h2>
           <p>Pilih fitur yang ingin kamu buka.</p>
+          <span className="badge-peran">{role === "admin" ? "Masuk sebagai Admin" : "Masuk sebagai Anggota"}</span>
+          {role === "admin" ? (
+            <a href="/admin/sesi" className="card" style={{ marginTop: 14 }}>
+              <div className="ic"><Icon name="settings" size={22} /></div>
+              <h3>Panel sesi absen</h3>
+              <p>Buat sesi dan tampilkan QR untuk anggota</p>
+            </a>
+          ) : null}
         </section>
         <section className="home-section">
           <h3>Fitur</h3>

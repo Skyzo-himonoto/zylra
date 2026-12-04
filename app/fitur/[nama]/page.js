@@ -115,7 +115,17 @@ export default function Fitur({ params }) {
   const namaUser = user.user_metadata?.nama || user.email;
 
   let isi;
-  if (nama === "absen") isi = <AbsenQR />;
+  if (nama === "absen") isi = admin ? (
+    <>
+      <div className="fitur-card" style={{ marginBottom: 14 }}>
+        <div className="eyebrow">Admin</div>
+        <h3 className="card-title">Kelola sesi absen</h3>
+        <p>Buat sesi dan tampilkan QR di panel khusus admin.</p>
+        <a className="btn btn-primary btn-block" href="/admin/sesi">Buka panel sesi & QR</a>
+      </div>
+      <AbsenQR />
+    </>
+  ) : <AbsenQR />;
   else if (nama === "rekap") isi = <Rekap user={user} admin={admin} />;
   else if (nama === "akun") isi = <Akun user={user} />;
   else if (nama === "jadwal") isi = <Jadwal admin={admin} />;

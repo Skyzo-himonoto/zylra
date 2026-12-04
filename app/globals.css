@@ -206,3 +206,5 @@ select { background: var(--bg); border: 1px solid var(--line); color: var(--ink)
 .field select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px var(--tint); }
 
 .drawer-tema { width: 100%; border: 0; background: none; font: inherit; text-align: left; }
+
+.badge-peran { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--tint); color: var(--ink); }
