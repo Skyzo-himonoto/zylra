@@ -17,6 +17,7 @@ import Checklist from "../../../components/Checklist";
 import GantiPassword from "../../../components/GantiPassword";
 import KoreksiAbsen from "../../../components/KoreksiAbsen";
 import Riwayat from "../../../components/Riwayat";
+import { unduhCSV } from "../../../lib/csv";
 
 function useUser() {
   const router = useRouter();
@@ -40,7 +41,7 @@ function Rekap({ user, admin }) {
   const [rows, setRows] = useState(null);
   const [pesan, setPesan] = useState("");
   useEffect(() => {
-    let q = supabase.from("absen").select("*").order("tanggal", { ascending: false }).limit(admin ? 200 : 60);
+    let q = supabase.from("absen").select("*").order("tanggal", { ascending: false }).limit(admin ? 1000 : 60);
     if (!admin) q = q.eq("user_id", user.id);
     q.then(({ data, error }) => {
       if (error) setPesan("Gagal memuat: " + error.message);
@@ -54,6 +55,13 @@ function Rekap({ user, admin }) {
     <div className="fitur-card">
       <div className="eyebrow">{admin ? "Semua anggota" : "Kehadiran kamu"}</div>
       <h2>Rekap</h2>
+      {admin && rows.length > 0 ? (
+        <button className="btn btn-ghost" style={{ marginBottom: 14 }} onClick={() => unduhCSV("rekap-absen.csv",
+          ["Tanggal", "Jam", "Nama", "Status", "Metode", "Keterangan"],
+          rows.map((r) => [r.tanggal, String(r.jam).slice(0, 5), r.nama, r.status, r.metode, r.keterangan || ""]))}>
+          Ekspor CSV
+        </button>
+      ) : null}
       <div className="stat-row">
         <div><span>Hadir</span><b className="tag-hadir">{hadir}</b></div>
         <div><span>Telat</span><b className="tag-telat">{telat}</b></div>

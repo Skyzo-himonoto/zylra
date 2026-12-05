@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import KnotLoader from "./KnotLoader";
+import { unduhCSV } from "../lib/csv";
 
 const BULAN_INI = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7);
 const rupiah = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
@@ -89,6 +90,13 @@ export default function Kas({ user, admin }) {
       <div className="fitur-card" style={{ marginTop: 14 }}>
         <div className="eyebrow">Daftar</div>
         <h2>Kas {bulan}</h2>
+        {admin && rows.length > 0 ? (
+          <button className="btn btn-ghost" style={{ marginBottom: 14 }} onClick={() => unduhCSV(`kas-${bulan}.csv`,
+            ["Nama", "Bulan", "Jumlah", "Status"],
+            rows.map((r) => [r.nama, r.bulan, r.jumlah, r.status]))}>
+            Ekspor CSV
+          </button>
+        ) : null}
         {rows.length === 0 ? <div className="empty">Belum ada catatan kas untuk bulan ini.</div> : (
           <ul className="list list-cards">
             {rows.map((r) => (
