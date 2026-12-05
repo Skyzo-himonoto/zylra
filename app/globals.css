@@ -213,3 +213,9 @@ select { background: var(--bg); border: 1px solid var(--line); color: var(--ink)
 .galeri-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .galeri-item { display: flex; flex-direction: column; gap: 6px; }
 .galeri-item img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 14px; }
+
+/* ===== Ganti tema tanpa transisi (warna berpindah serentak) ===== */
+html.tema-ganti, html.tema-ganti *, html.tema-ganti *::before, html.tema-ganti *::after {
+  transition: none !important;
+  animation: none !important;
+}

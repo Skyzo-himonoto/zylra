@@ -4,6 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import { ambilRole } from "../lib/peran";
 import { boleh } from "../lib/hak";
+import { useBahasa } from "../lib/bahasa";
+import BahasaToggle from "./BahasaToggle";
 import Icon from "./Icon";
 import Logo from "./Logo";
 import ThemeToggle, { useTheme } from "./Theme";
@@ -37,6 +39,7 @@ export default function AppNav() {
   const [buka, setBuka] = useState(false);
   const [role, setRole] = useState("anggota");
   const { tema, ganti } = useTheme();
+  const { tr } = useBahasa();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -70,7 +73,10 @@ export default function AppNav() {
             Zylra
           </a>
         </div>
-        <ThemeToggle />
+        <div style={{ display: "flex", gap: 8 }}>
+          <BahasaToggle />
+          <ThemeToggle />
+        </div>
       </nav>
 
       <div className={`drawer-bg ${buka ? "on" : ""}`} onClick={() => setBuka(false)} />
@@ -85,31 +91,31 @@ export default function AppNav() {
           </button>
         </div>
 
-        <div className="drawer-sec">Menu</div>
+        <div className="drawer-sec">{tr("Menu")}</div>
         <ul className="drawer-list">
           {[...MENU, ...MENU_ADMIN.filter((m) => boleh(role, m.fitur))].map((m) => (
             <li key={m.href}>
               <a href={m.href} className={`drawer-item ${pathname === m.href ? "on" : ""}`}>
                 <Icon name={m.ic} size={20} />
-                <span>{m.t}</span>
+                <span>{tr(m.t)}</span>
               </a>
             </li>
           ))}
         </ul>
 
-        <div className="drawer-sec">Pengaturan</div>
+        <div className="drawer-sec">{tr("Pengaturan")}</div>
         <ul className="drawer-list">
           <li>
             <a href="/fitur/akun" className="drawer-item">
               <Icon name="settings" size={20} />
-              <span>Profil & keamanan</span>
+              <span>{tr("Profil & keamanan")}</span>
             </a>
           </li>
           <li>
             <button type="button" className="drawer-item drawer-tema" onClick={ganti}>
               <Icon name="moon" size={20} />
-              <span>Tema putih / hitam</span>
-              <span className="drawer-note">{tema === "terang" ? "Gelap" : "Terang"}</span>
+              <span>{tr("Tema putih / hitam")}</span>
+              <span className="drawer-note">{tr(tema === "terang" ? "Gelap" : "Terang")}</span>
             </button>
           </li>
         </ul>

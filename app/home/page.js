@@ -6,6 +6,8 @@ import AppNav from "../../components/AppNav";
 import KnotLoader from "../../components/KnotLoader";
 import Icon from "../../components/Icon";
 import { ambilRole } from "../../lib/peran";
+import HitungMundur from "../../components/HitungMundur";
+import { useBahasa } from "../../lib/bahasa";
 
 const MENU = [
   { id: "absen", ic: "check", t: "Absen", d: "Catat kehadiran hari ini" },
@@ -26,6 +28,7 @@ export default function Home() {
   const router = useRouter();
   const [nama, setNama] = useState(undefined);
   const [role, setRole] = useState("anggota");
+  const { tr } = useBahasa();
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -49,33 +52,34 @@ export default function Home() {
       <AppNav />
       <main className="home-page">
         <section className="home-hello">
-          <div className="eyebrow">Halo</div>
+          <div className="eyebrow">{tr("Halo")}</div>
           <h2>{depan}</h2>
-          <p>Pilih fitur yang ingin kamu buka.</p>
-          <span className="badge-peran">{role === "admin" ? "Masuk sebagai Admin" : "Masuk sebagai Anggota"}</span>
+          <p>{tr("Pilih fitur yang ingin kamu buka.")}</p>
+          <span className="badge-peran">{tr(role === "admin" ? "Masuk sebagai Admin" : "Masuk sebagai Anggota")}</span>
           {role === "admin" ? (
             <a href="/admin/sesi" className="card" style={{ marginTop: 14 }}>
               <div className="ic"><Icon name="settings" size={22} /></div>
               <h3>Panel sesi absen</h3>
-              <p>Buat sesi dan tampilkan QR untuk anggota</p>
+              <p>{tr("Buat sesi dan tampilkan QR untuk anggota")}</p>
             </a>
           ) : null}
           {role === "admin" ? (
             <a href="/fitur/riwayat" className="card" style={{ marginTop: 14 }}>
               <div className="ic"><Icon name="list" size={22} /></div>
               <h3>Riwayat tindakan</h3>
-              <p>Lihat siapa mengubah apa</p>
+              <p>{tr("Lihat siapa mengubah apa")}</p>
             </a>
           ) : null}
         </section>
+        <HitungMundur />
         <section className="home-section">
-          <h3>Fitur</h3>
+          <h3>{tr("Fitur")}</h3>
           <div className="grid">
             {MENU.map((m) => (
               <a key={m.id} href={`/fitur/${m.id}`} className="card">
                 <div className="ic"><Icon name={m.ic} size={22} /></div>
-                <h3>{m.t}</h3>
-                <p>{m.d}</p>
+                <h3>{tr(m.t)}</h3>
+                <p>{tr(m.d)}</p>
               </a>
             ))}
           </div>

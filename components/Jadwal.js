@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { konfirmasiHapus } from "../lib/konfirmasi";
 import Icon from "./Icon";
 import KnotLoader from "./KnotLoader";
 import Cuaca from "./Cuaca";
@@ -29,7 +30,7 @@ export default function Jadwal({ admin }) {
   }
 
   async function hapus(id) {
-    if (!confirm("Hapus jadwal ini?")) return;
+    if (!konfirmasiHapus("jadwal ini")) return;
     const { error } = await supabase.from("jadwal").delete().eq("id", id);
     if (error) setPesan("Gagal menghapus."); else muat();
   }

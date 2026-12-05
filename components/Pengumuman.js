@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { konfirmasiHapus } from "../lib/konfirmasi";
 import Icon from "./Icon";
 import KnotLoader from "./KnotLoader";
 import KomentarPengumuman from "./KomentarPengumuman";
@@ -35,7 +36,7 @@ export default function Pengumuman({ admin, nama, user }) {
   }
 
   async function hapus(id) {
-    if (!confirm("Hapus pengumuman ini?")) return;
+    if (!konfirmasiHapus("pengumuman ini")) return;
     const { error } = await supabase.from("pengumuman").delete().eq("id", id);
     if (error) setPesan("Gagal menghapus."); else muat();
   }

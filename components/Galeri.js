@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { konfirmasiHapus } from "../lib/konfirmasi";
 import KnotLoader from "./KnotLoader";
 
 // Galeri dokumentasi kegiatan. File disimpan privat; hanya yang login yang bisa melihat.
@@ -40,7 +41,7 @@ export default function Galeri({ user, admin }) {
   }
 
   async function hapus(r) {
-    if (!confirm("Hapus foto ini?")) return;
+    if (!konfirmasiHapus("foto ini")) return;
     await supabase.storage.from("galeri").remove([r.path]);
     const { error } = await supabase.from("galeri").delete().eq("id", r.id);
     if (error) setPesan("Gagal menghapus: " + error.message); else muat();

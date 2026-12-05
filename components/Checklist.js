@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { konfirmasiHapus } from "../lib/konfirmasi";
 import { tanggalWIB } from "../lib/waktu";
 import KnotLoader from "./KnotLoader";
 
@@ -50,6 +51,7 @@ export default function Checklist({ user, admin }) {
   }
 
   async function hapus(id) {
+    if (!konfirmasiHapus("barang ini")) return;
     const { error } = await supabase.from("checklist_item").delete().eq("id", id);
     if (error) setPesan("Gagal menghapus: " + error.message); else muat(pilih);
   }
