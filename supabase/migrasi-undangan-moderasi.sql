@@ -1,4 +1,4 @@
--- ===== Kode undangan otomatis + moderasi chat =====
+-- ===== Kode undangan otomatis =====
 -- Jalankan di Supabase → SQL Editor sekali. Aman dijalankan ulang.
 
 -- 1. Kode undangan (satu baris, hanya admin yang bisa melihat)
@@ -48,7 +48,3 @@ begin
   return new;
 end;
 $$;
-
--- 3. Log moderasi: penghapusan pesan chat ikut tercatat
-drop trigger if exists audit_chat_pesan on public.chat_pesan;
-create trigger audit_chat_pesan after delete on public.chat_pesan for each row execute function public.catat_audit();

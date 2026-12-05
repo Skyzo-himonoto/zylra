@@ -20,7 +20,6 @@ import Riwayat from "../../../components/Riwayat";
 import { unduhCSV } from "../../../lib/csv";
 import Peringkat from "../../../components/Peringkat";
 import Galeri from "../../../components/Galeri";
-import Chat from "../../../components/Chat";
 import KodeUndangan from "../../../components/KodeUndangan";
 
 function useUser() {
@@ -157,7 +156,6 @@ export default function Fitur({ params }) {
   else if (nama === "checklist") isi = <Checklist user={user} admin={admin} />;
   else if (nama === "peringkat") isi = <Peringkat admin={admin} />;
   else if (nama === "galeri") isi = <Galeri user={user} admin={admin} />;
-  else if (nama === "chat") isi = <Chat user={user} admin={admin} />;
   else if (nama === "riwayat") isi = admin ? <Riwayat /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Riwayat tindakan hanya untuk admin.</p></div>;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];

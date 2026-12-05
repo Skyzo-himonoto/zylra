@@ -70,7 +70,7 @@ export default function Daftar() {
           </button>
         </form>
 
-        <div className="auth-foot" style={{ marginTop: 10 }}><a href="/privasi">Kebijakan privasi</a> · <a href="/aturan">Aturan chat</a></div>
+        <div className="auth-foot" style={{ marginTop: 10 }}><a href="/privasi">Kebijakan privasi</a></div>
         <div className="auth-foot">
           Sudah punya akun? <a href="/masuk">Masuk</a>
         </div>
