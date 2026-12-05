@@ -51,14 +51,14 @@ export default function AdminSesi() {
   async function buat(e) {
     e.preventDefault(); setBusy(true); setPesan("");
     const { data: s } = await supabase.auth.getSession();
-    const { error } = await supabase.from("sesi").insert({
+    const { data: baru, error } = await supabase.from("sesi").insert({
       nama: form.nama.trim(), tanggal: form.tanggal, jam_buka: form.jam_buka,
       jam_telat: form.jam_telat, jam_tutup: form.jam_tutup,
       lat: Number(form.lat), lng: Number(form.lng), radius: Number(form.radius) || 100,
       dibuat_oleh: s.session?.user.id,
-    });
+    }).select("id").single();
     if (error) setPesan("Gagal membuat sesi: " + error.message);
-    else { setPesan("Sesi dibuat."); muat(); }
+    else { setPesan("Sesi dibuat."); setQrImg(""); setAktif(baru.id); muat(); }
     setBusy(false);
   }
 
@@ -98,6 +98,7 @@ export default function AdminSesi() {
             ))}
           </ul>
         )}
+        {aktif && !qrImg ? <div className="note">Menyiapkan QR…</div> : null}
         {aktif && qrImg ? (
           <div className="qr-box">
             <img src={qrImg} alt="QR sesi absen" />

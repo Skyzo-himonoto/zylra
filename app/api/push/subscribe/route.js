@@ -2,6 +2,8 @@
 import { adminDb, userDariToken } from "../../../../lib/supabaseServer";
 
 export const runtime = "nodejs";
+// Jalankan dekat database Supabase (Singapura) supaya respons lebih cepat
+export const preferredRegion = "sin1";
 
 export async function POST(req) {
   try {

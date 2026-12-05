@@ -3,6 +3,8 @@ import { adminDb, userDariToken } from "../../../lib/supabaseServer";
 import { cekKodeQR, jarakMeter, wibParts, RADIUS_DEFAULT } from "../../../lib/sesi";
 
 export const runtime = "nodejs";
+// Jalankan dekat database Supabase (Singapura) supaya respons lebih cepat
+export const preferredRegion = "sin1";
 const gagal = (pesan, status = 400) => Response.json({ ok: false, error: pesan }, { status });
 const hm = (t) => String(t || "").slice(0, 5); // "07:30:00" → "07:30"
 
