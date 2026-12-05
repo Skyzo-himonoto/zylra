@@ -9,6 +9,7 @@ import ThemeToggle, { useTheme } from "./Theme";
 
 // Menu khusus admin (hanya tampil untuk admin)
 const MENU_ADMIN = [
+  { href: "/fitur/anggota", ic: "user", t: "Anggota" },
   { href: "/fitur/kode", ic: "lock", t: "Kode undangan" },
   { href: "/admin/sesi", ic: "settings", t: "Panel sesi absen" },
   { href: "/fitur/riwayat", ic: "list", t: "Riwayat tindakan" },

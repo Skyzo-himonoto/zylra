@@ -21,7 +21,9 @@ import { unduhCSV } from "../../../lib/csv";
 import Peringkat from "../../../components/Peringkat";
 import Galeri from "../../../components/Galeri";
 import Chat from "../../../components/Chat";
-import KodeUndangan from "../../../components/KodeUndangan";
+import KodePeranAdmin from "../../../components/KodePeranAdmin";
+import KodePeranAnggota from "../../../components/KodePeranAnggota";
+import AdminAnggota from "../../../components/AdminAnggota";
 
 function useUser() {
   const router = useRouter();
@@ -31,6 +33,7 @@ function useUser() {
     supabase.auth.getSession().then(async ({ data }) => {
       const u = data.session?.user;
       if (!u) return router.replace("/masuk");
+      if (u.user_metadata?.must_change) return router.replace("/password-baru");
       setRole(await ambilRole(u.id));
       setUser(u);
     });
@@ -122,6 +125,7 @@ function Akun({ user, admin }) {
         <h3 className="card-title">Ganti password</h3>
         <GantiPassword />
       </div>
+      <KodePeranAnggota />
     </>
   );
 }
@@ -158,7 +162,8 @@ export default function Fitur({ params }) {
   else if (nama === "peringkat") isi = <Peringkat admin={admin} />;
   else if (nama === "galeri") isi = <Galeri user={user} admin={admin} />;
   else if (nama === "chat") isi = <Chat user={user} admin={admin} />;
-  else if (nama === "kode") isi = admin ? <KodeUndangan /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Kode undangan hanya untuk admin.</p></div>;
+  else if (nama === "anggota") isi = admin ? <AdminAnggota user={user} /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Hanya untuk admin.</p></div>;
+  else if (nama === "kode") isi = admin ? <KodePeranAdmin /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Hanya untuk admin.</p></div>;
   else if (nama === "riwayat") isi = admin ? <Riwayat /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Riwayat tindakan hanya untuk admin.</p></div>;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];

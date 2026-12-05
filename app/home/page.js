@@ -31,6 +31,7 @@ export default function Home() {
     supabase.auth.getSession().then(async ({ data }) => {
       const u = data.session?.user;
       if (!u) return router.replace("/masuk");
+      if (u.user_metadata?.must_change) return router.replace("/password-baru");
       setNama(u.user_metadata?.nama || u.email || "");
       setRole(await ambilRole(u.id));
     });

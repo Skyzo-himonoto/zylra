@@ -6,7 +6,7 @@ import KnotLoader from "../../components/KnotLoader";
 import Logo from "../../components/Logo";
 
 function pesanError(msg = "") {
-  if (/kode undangan/i.test(msg)) return "Kode undangan tidak valid. Minta kode terbaru ke admin.";
+  if (/signups? not allowed/i.test(msg)) return "Pendaftaran ditutup. Minta admin membuatkan akunmu.";
   if (/already registered|already been registered/i.test(msg)) return "Email ini sudah terdaftar. Coba masuk.";
   if (/password/i.test(msg) && /6/.test(msg)) return "Password minimal 6 karakter.";
   if (/invalid.*email/i.test(msg)) return "Format email tidak valid.";
@@ -17,7 +17,6 @@ function pesanError(msg = "") {
 export default function Daftar() {
   const router = useRouter();
   const [nama, setNama] = useState("");
-  const [kode, setKode] = useState("");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -35,7 +34,7 @@ export default function Daftar() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password: pw,
-      options: { data: { nama: nama.trim(), kode: kode.trim().toUpperCase() } },
+      options: { data: { nama: nama.trim() } },
     });
     if (error) { setErr(pesanError(error.message)); setBusy(false); return; }
     if (!data.session) { setErr("Akun dibuat. Cek email untuk verifikasi, lalu masuk."); setBusy(false); return; }
@@ -57,7 +56,6 @@ export default function Daftar() {
         <p className="auth-sub">Cukup nama, email, dan password.</p>
 
         <form onSubmit={daftar} className="auth-form">
-          <label className="field"><span>Kode undangan</span><input value={kode} onChange={(e) => setKode(e.target.value)} placeholder="Dari admin" required /></label>
           <label className="field"><span>Nama</span><input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama lengkap" required /></label>
           <label className="field"><span>Email</span><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" required /></label>
           <label className="field"><span>Password</span><input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Minimal 6 karakter" required /></label>

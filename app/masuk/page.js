@@ -31,8 +31,10 @@ export default function Masuk() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw });
     if (error) { setErr(pesanError(error.message)); setBusy(false); return; }
+    const { data: u } = await supabase.auth.getUser();
+    const tujuan = u.user?.user_metadata?.must_change ? "/password-baru" : "/home";
     setTransisi(true);
-    setTimeout(() => router.push("/home"), 1400);
+    setTimeout(() => router.push(tujuan), 1400);
   }
 
   if (transisi) return <KnotLoader label="Membuka dashboard…" />;
