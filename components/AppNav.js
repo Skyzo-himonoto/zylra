@@ -18,6 +18,7 @@ const MENU = [
   { href: "/fitur/checklist", ic: "list", t: "Checklist" },
   { href: "/fitur/peringkat", ic: "chart", t: "Peringkat" },
   { href: "/fitur/galeri", ic: "spark", t: "Galeri" },
+  { href: "/fitur/chat", ic: "bell", t: "Chat" },
   { href: "/fitur/akun", ic: "user", t: "Akun" },
 ];
 

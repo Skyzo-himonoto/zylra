@@ -20,6 +20,8 @@ import Riwayat from "../../../components/Riwayat";
 import { unduhCSV } from "../../../lib/csv";
 import Peringkat from "../../../components/Peringkat";
 import Galeri from "../../../components/Galeri";
+import Chat from "../../../components/Chat";
+import KodeUndangan from "../../../components/KodeUndangan";
 
 function useUser() {
   const router = useRouter();
@@ -85,7 +87,7 @@ function Rekap({ user, admin }) {
   );
 }
 
-function Akun({ user }) {
+function Akun({ user, admin }) {
   const [nama, setNama] = useState(user.user_metadata?.nama || "");
   const [pesan, setPesan] = useState("");
   const [busy, setBusy] = useState(false);
@@ -114,6 +116,7 @@ function Akun({ user }) {
         <h3 className="card-title">Notifikasi di HP ini</h3>
         <Notifikasi />
       </div>
+      {admin ? <KodeUndangan /> : null}
       <div className="fitur-card" style={{ marginTop: 14 }}>
         <div className="eyebrow">Keamanan</div>
         <h3 className="card-title">Ganti password</h3>
@@ -145,7 +148,7 @@ export default function Fitur({ params }) {
     </>
   ) : <AbsenQR />;
   else if (nama === "rekap") isi = admin ? (<><KoreksiAbsen /><Rekap user={user} admin={admin} /></>) : <Rekap user={user} admin={admin} />;
-  else if (nama === "akun") isi = <Akun user={user} />;
+  else if (nama === "akun") isi = <Akun user={user} admin={admin} />;
   else if (nama === "jadwal") isi = <Jadwal admin={admin} />;
   else if (nama === "pengumuman") isi = <Pengumuman admin={admin} nama={namaUser} user={user} />;
   else if (nama === "izin") isi = <Izin user={user} admin={admin} />;
@@ -154,6 +157,7 @@ export default function Fitur({ params }) {
   else if (nama === "checklist") isi = <Checklist user={user} admin={admin} />;
   else if (nama === "peringkat") isi = <Peringkat admin={admin} />;
   else if (nama === "galeri") isi = <Galeri user={user} admin={admin} />;
+  else if (nama === "chat") isi = <Chat user={user} admin={admin} />;
   else if (nama === "riwayat") isi = admin ? <Riwayat /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Riwayat tindakan hanya untuk admin.</p></div>;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];

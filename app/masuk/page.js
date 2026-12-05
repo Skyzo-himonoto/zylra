@@ -7,6 +7,7 @@ import Logo from "../../components/Logo";
 import Icon from "../../components/Icon";
 
 function pesanError(msg = "") {
+  if (/banned|ban/i.test(msg)) return "Akun ini dibekukan. Hubungi admin.";
   if (/invalid login|invalid credentials/i.test(msg)) return "Email atau password salah.";
   if (/email not confirmed/i.test(msg)) return "Email belum diverifikasi. Cek kotak masuk.";
   if (/rate limit|too many/i.test(msg)) return "Terlalu banyak percobaan. Coba lagi nanti.";
