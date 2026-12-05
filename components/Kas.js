@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import KnotLoader from "./KnotLoader";
@@ -9,6 +10,7 @@ const rupiah = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 
 // Kas bulanan: admin mencatat pembayaran per anggota, anggota melihat kas sendiri.
 export default function Kas({ user, admin }) {
+  const { tr } = useBahasa();
   const [bulan, setBulan] = useState(BULAN_INI);
   const [rows, setRows] = useState(null);
   const [anggota, setAnggota] = useState([]);
@@ -57,28 +59,28 @@ export default function Kas({ user, admin }) {
   return (
     <>
       <div className="fitur-card">
-        <div className="eyebrow">Bulan</div>
-        <label className="field"><span>Pilih bulan</span><input type="month" value={bulan} onChange={(e) => setBulan(e.target.value)} /></label>
+        <div className="eyebrow">{tr("Bulan")}</div>
+        <label className="field"><span>{tr("Pilih bulan")}</span><input type="month" value={bulan} onChange={(e) => setBulan(e.target.value)} /></label>
         <div className="stat-row" style={{ marginTop: 14 }}>
-          <div><span>Terkumpul</span><b className="tag-hadir">{rupiah(total)}</b></div>
-          <div><span>Belum bayar</span><b className="tag-telat">{belum.length}</b></div>
+          <div><span>{tr("Terkumpul")}</span><b className="tag-hadir">{rupiah(total)}</b></div>
+          <div><span>{tr("Belum bayar")}</span><b className="tag-telat">{belum.length}</b></div>
         </div>
       </div>
 
       {admin ? (
         <form className="fitur-card auth-form" onSubmit={simpan} style={{ marginTop: 14 }}>
-          <div className="eyebrow">Admin</div>
-          <h3 className="card-title">Catat pembayaran</h3>
+          <div className="eyebrow">{tr("Admin")}</div>
+          <h3 className="card-title">{tr("Catat pembayaran")}</h3>
           <label className="field"><span>Anggota</span>
             <select value={form.user_id} onChange={(e) => setForm({ ...form, user_id: e.target.value })}>
               {anggota.map((a) => <option key={a.id} value={a.id}>{a.nama || "Tanpa nama"}</option>)}
             </select>
           </label>
           <div className="row2">
-            <label className="field"><span>Jumlah (Rp)</span><input type="number" min="0" value={form.jumlah} onChange={(e) => setForm({ ...form, jumlah: e.target.value })} /></label>
-            <label className="field"><span>Status</span>
+            <label className="field"><span>{tr("Jumlah (Rp)")}</span><input type="number" min="0" value={form.jumlah} onChange={(e) => setForm({ ...form, jumlah: e.target.value })} /></label>
+            <label className="field"><span>{tr("Status")}</span>
               <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                <option>Lunas</option><option>Belum</option>
+                <option>{tr("Lunas")}</option><option>{tr("Belum")}</option>
               </select>
             </label>
           </div>
@@ -88,7 +90,7 @@ export default function Kas({ user, admin }) {
       ) : null}
 
       <div className="fitur-card" style={{ marginTop: 14 }}>
-        <div className="eyebrow">Daftar</div>
+        <div className="eyebrow">{tr("Daftar")}</div>
         <h2>Kas {bulan}</h2>
         {admin && rows.length > 0 ? (
           <button className="btn btn-ghost" style={{ marginBottom: 14 }} onClick={() => unduhCSV(`kas-${bulan}.csv`,
@@ -97,7 +99,7 @@ export default function Kas({ user, admin }) {
             Ekspor CSV
           </button>
         ) : null}
-        {rows.length === 0 ? <div className="empty">Belum ada catatan kas untuk bulan ini.</div> : (
+        {rows.length === 0 ? <div className="empty">{tr("Belum ada catatan kas untuk bulan ini.")}</div> : (
           <ul className="list list-cards">
             {rows.map((r) => (
               <li key={r.id}>

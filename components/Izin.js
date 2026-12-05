@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { tanggalWIB } from "../lib/waktu";
@@ -8,6 +9,7 @@ async function token() { const { data } = await supabase.auth.getSession(); retu
 
 // Izin & sakit: siswa mengajukan, admin menyetujui atau menolak (notifikasi ke siswa).
 export default function Izin({ user, admin }) {
+  const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [form, setForm] = useState({ tanggal: tanggalWIB(), jenis: "Izin", alasan: "" });
   const [pesan, setPesan] = useState("");
@@ -59,17 +61,17 @@ export default function Izin({ user, admin }) {
     <>
       {!admin ? (
         <form className="fitur-card auth-form" onSubmit={ajukan}>
-          <div className="eyebrow">Ajukan</div>
-          <h3 className="card-title">Izin atau sakit</h3>
+          <div className="eyebrow">{tr("Ajukan")}</div>
+          <h3 className="card-title">{tr("Izin atau sakit")}</h3>
           <div className="row2">
-            <label className="field"><span>Tanggal</span><input type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required /></label>
-            <label className="field"><span>Jenis</span>
+            <label className="field"><span>{tr("Tanggal")}</span><input type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required /></label>
+            <label className="field"><span>{tr("Jenis")}</span>
               <select value={form.jenis} onChange={(e) => setForm({ ...form, jenis: e.target.value })}>
-                <option>Izin</option><option>Sakit</option>
+                <option>{tr("Izin")}</option><option>{tr("Sakit")}</option>
               </select>
             </label>
           </div>
-          <label className="field"><span>Alasan</span><textarea rows={3} value={form.alasan} onChange={(e) => setForm({ ...form, alasan: e.target.value })} placeholder="Tulis alasan singkat" required /></label>
+          <label className="field"><span>{tr("Alasan")}</span><textarea rows={3} value={form.alasan} onChange={(e) => setForm({ ...form, alasan: e.target.value })} placeholder={tr("Tulis alasan singkat")} required /></label>
           <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Mengirim…" : "Ajukan"}</button>
           {pesan ? <div className="note">{pesan}</div> : null}
         </form>
@@ -89,12 +91,12 @@ export default function Izin({ user, admin }) {
                 </div>
                 {admin && r.status === "Menunggu" ? (
                   <div className="row2">
-                    <button className="btn btn-primary" onClick={() => putuskan(r, "Disetujui")} disabled={busy}>Setujui</button>
-                    <button className="btn btn-ghost" onClick={() => putuskan(r, "Ditolak")} disabled={busy}>Tolak</button>
+                    <button className="btn btn-primary" onClick={() => putuskan(r, "Disetujui")} disabled={busy}>{tr("Setujui")}</button>
+                    <button className="btn btn-ghost" onClick={() => putuskan(r, "Ditolak")} disabled={busy}>{tr("Tolak")}</button>
                   </div>
                 ) : null}
                 {!admin && r.status === "Menunggu" ? (
-                  <button className="btn btn-ghost" onClick={() => batal(r.id)}>Batalkan</button>
+                  <button className="btn btn-ghost" onClick={() => batal(r.id)}>{tr("Batalkan")}</button>
                 ) : null}
               </li>
             ))}

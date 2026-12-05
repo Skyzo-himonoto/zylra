@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../../../lib/bahasa";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
@@ -27,6 +28,7 @@ import KodePeranAnggota from "../../../components/KodePeranAnggota";
 import AdminAnggota from "../../../components/AdminAnggota";
 
 function useUser() {
+  const { tr } = useBahasa();
   const router = useRouter();
   const [user, setUser] = useState(undefined);
   const [role, setRole] = useState("anggota");
@@ -45,6 +47,7 @@ function useUser() {
 }
 
 function Rekap({ user, bolehLihatSemua }) {
+  const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [pesan, setPesan] = useState("");
   useEffect(() => {
@@ -70,12 +73,12 @@ function Rekap({ user, bolehLihatSemua }) {
         </button>
       ) : null}
       <div className="stat-row">
-        <div><span>Hadir</span><b className="tag-hadir">{hadir}</b></div>
-        <div><span>Telat</span><b className="tag-telat">{telat}</b></div>
-        <div><span>Total</span><b>{rows.length}</b></div>
+        <div><span>{tr("Hadir")}</span><b className="tag-hadir">{hadir}</b></div>
+        <div><span>{tr("Telat")}</span><b className="tag-telat">{telat}</b></div>
+        <div><span>{tr("Total")}</span><b>{rows.length}</b></div>
       </div>
       {pesan ? <div className="note">{pesan}</div> : null}
-      {rows.length === 0 ? <div className="empty">Belum ada catatan absen.</div> : (
+      {rows.length === 0 ? <div className="empty">{tr("Belum ada catatan absen.")}</div> : (
         <ul className="list">
           {rows.map((r) => (
             <li key={r.id}>
@@ -91,6 +94,7 @@ function Rekap({ user, bolehLihatSemua }) {
 }
 
 function Akun({ user }) {
+  const { tr } = useBahasa();
   const [nama, setNama] = useState(user.user_metadata?.nama || "");
   const [pesan, setPesan] = useState("");
   const [busy, setBusy] = useState(false);
@@ -103,25 +107,25 @@ function Akun({ user }) {
   return (
     <>
       <div className="fitur-card">
-        <div className="eyebrow">Profil</div>
+        <div className="eyebrow">{tr("Profil")}</div>
         <h2>Akun</h2>
         <p>{user.email}</p>
         <form onSubmit={simpan} className="auth-form" style={{ marginTop: 18 }}>
-          <label className="field"><span>Nama</span>
-            <input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama lengkap" required />
+          <label className="field"><span>{tr("Nama")}</span>
+            <input value={nama} onChange={(e) => setNama(e.target.value)} placeholder={tr("Nama lengkap")} required />
           </label>
           <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Menyimpan…" : "Simpan"}</button>
         </form>
         {pesan ? <div className="note">{pesan}</div> : null}
       </div>
       <div className="fitur-card" style={{ marginTop: 14 }}>
-        <div className="eyebrow">Notifikasi</div>
-        <h3 className="card-title">Notifikasi di HP ini</h3>
+        <div className="eyebrow">{tr("Notifikasi")}</div>
+        <h3 className="card-title">{tr("Notifikasi di HP ini")}</h3>
         <Notifikasi />
       </div>
       <div className="fitur-card" style={{ marginTop: 14 }}>
-        <div className="eyebrow">Keamanan</div>
-        <h3 className="card-title">Ganti password</h3>
+        <div className="eyebrow">{tr("Keamanan")}</div>
+        <h3 className="card-title">{tr("Ganti password")}</h3>
         <GantiPassword />
       </div>
       <KodePeranAnggota />
@@ -132,6 +136,7 @@ function Akun({ user }) {
 const SEGERA = {};
 
 export default function Fitur({ params }) {
+  const { tr } = useBahasa();
   const nama = params.nama;
   const { user, role } = useUser();
   if (user === undefined) return <KnotLoader label="Memeriksa akun…" />;
@@ -142,10 +147,10 @@ export default function Fitur({ params }) {
   if (nama === "absen") isi = admin ? (
     <>
       <div className="fitur-card" style={{ marginBottom: 14 }}>
-        <div className="eyebrow">Admin</div>
-        <h3 className="card-title">Kelola sesi absen</h3>
+        <div className="eyebrow">{tr("Admin")}</div>
+        <h3 className="card-title">{tr("Kelola sesi absen")}</h3>
         <p>Buat sesi dan tampilkan QR di panel khusus admin.</p>
-        <a className="btn btn-primary btn-block" href="/admin/sesi">Buka panel sesi & QR</a>
+        <a className="btn btn-primary btn-block" href="/admin/sesi">{tr("Buka panel sesi & QR")}</a>
       </div>
       <AbsenQR />
     </>
@@ -166,17 +171,17 @@ export default function Fitur({ params }) {
   else if (nama === "peringkat") isi = <Peringkat admin={admin} />;
   else if (nama === "galeri") isi = <Galeri user={user} admin={admin} />;
   else if (nama === "chat") isi = <Chat user={user} admin={admin} />;
-  else if (nama === "riwayat") isi = boleh(role, "riwayat") ? <Riwayat /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Riwayat tindakan hanya untuk pengurus.</p></div>;
-  else if (nama === "anggota") isi = admin ? <AdminAnggota user={user} /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Hanya untuk admin.</p></div>;
-  else if (nama === "kode") isi = admin ? <KodePeranAdmin /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Hanya untuk admin.</p></div>;
+  else if (nama === "riwayat") isi = boleh(role, "riwayat") ? <Riwayat /> : <div className="fitur-card"><h2>{tr("Tidak ada akses")}</h2><p>{tr("Riwayat tindakan hanya untuk pengurus.")}</p></div>;
+  else if (nama === "anggota") isi = admin ? <AdminAnggota user={user} /> : <div className="fitur-card"><h2>{tr("Tidak ada akses")}</h2><p>{tr("Hanya untuk admin.")}</p></div>;
+  else if (nama === "kode") isi = admin ? <KodePeranAdmin /> : <div className="fitur-card"><h2>{tr("Tidak ada akses")}</h2><p>{tr("Hanya untuk admin.")}</p></div>;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];
     isi = (
       <div className="fitur-card">
-        <div className="eyebrow">Fitur</div>
+        <div className="eyebrow">{tr("Fitur")}</div>
         <h2>{judul}</h2>
         <p>{teks}</p>
-        <div className="empty">Sedang disiapkan. Akan tersedia di versi berikutnya.</div>
+        <div className="empty">{tr("Sedang disiapkan. Akan tersedia di versi berikutnya.")}</div>
       </div>
     );
   }
@@ -185,7 +190,7 @@ export default function Fitur({ params }) {
     <>
       <AppNav />
       <main className="fitur-page">
-        <a href="/home" className="back"><Icon name="arrowL" size={18} /> Kembali</a>
+        <a href="/home" className="back"><Icon name="arrowL" size={18} /> {tr("Kembali")}</a>
         {isi}
       </main>
     </>

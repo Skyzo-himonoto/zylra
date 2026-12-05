@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { konfirmasiHapus } from "../lib/konfirmasi";
@@ -8,6 +9,7 @@ import KomentarPengumuman from "./KomentarPengumuman";
 
 // Pengumuman: semua pengguna melihat; hanya admin menulis dan menghapus (dijaga RLS).
 export default function Pengumuman({ admin, nama, user }) {
+  const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [form, setForm] = useState({ judul: "", isi: "" });
   const [pesan, setPesan] = useState("");
@@ -47,19 +49,19 @@ export default function Pengumuman({ admin, nama, user }) {
     <>
       {admin ? (
         <form className="fitur-card auth-form" onSubmit={tulis}>
-          <div className="eyebrow">Admin</div>
-          <h3 className="card-title">Tulis pengumuman</h3>
-          <label className="field"><span>Judul</span><input value={form.judul} onChange={(e) => setForm({ ...form, judul: e.target.value })} placeholder="Judul singkat" required /></label>
-          <label className="field"><span>Isi</span><textarea rows={4} value={form.isi} onChange={(e) => setForm({ ...form, isi: e.target.value })} placeholder="Tulis isi pengumuman" required /></label>
+          <div className="eyebrow">{tr("Admin")}</div>
+          <h3 className="card-title">{tr("Tulis pengumuman")}</h3>
+          <label className="field"><span>{tr("Judul")}</span><input value={form.judul} onChange={(e) => setForm({ ...form, judul: e.target.value })} placeholder={tr("Judul singkat")} required /></label>
+          <label className="field"><span>{tr("Isi")}</span><textarea rows={4} value={form.isi} onChange={(e) => setForm({ ...form, isi: e.target.value })} placeholder={tr("Tulis isi pengumuman")} required /></label>
           <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Menyimpan…" : "Terbitkan"}</button>
           {pesan ? <div className="note">{pesan}</div> : null}
         </form>
       ) : null}
       <div className="fitur-card" style={{ marginTop: admin ? 14 : 0 }}>
-        <div className="eyebrow">Terbaru</div>
-        <h2>Pengumuman</h2>
+        <div className="eyebrow">{tr("Terbaru")}</div>
+        <h2>{tr("Pengumuman")}</h2>
         {rows.length === 0 ? (
-          <div className="empty">Belum ada pengumuman.</div>
+          <div className="empty">{tr("Belum ada pengumuman.")}</div>
         ) : (
           <ul className="list list-cards">
             {rows.map((r) => (

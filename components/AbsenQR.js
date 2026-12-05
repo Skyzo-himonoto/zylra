@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { tanggalWIB } from "../lib/waktu";
@@ -6,6 +7,7 @@ import Icon from "./Icon";
 
 // Siswa: scan QR sesi (kamera) atau tempel kode, lalu lokasi dikirim ke server untuk dicatat.
 export default function AbsenQR() {
+  const { tr } = useBahasa();
   const [sesi, setSesi] = useState([]);
   const [pilih, setPilih] = useState("");
   const [kode, setKode] = useState("");
@@ -87,8 +89,8 @@ export default function AbsenQR() {
         <div className="eyebrow">Absen tercatat</div>
         <h2>{hasil.status === "Telat" ? "Kamu terlambat" : "Kamu hadir"}</h2>
         <div className="stat-row">
-          <div><span>Jam</span><b>{hasil.jam}</b></div>
-          <div><span>Status</span><b className={hasil.status === "Telat" ? "tag-telat" : "tag-hadir"}>{hasil.status}</b></div>
+          <div><span>{tr("Jam")}</span><b>{hasil.jam}</b></div>
+          <div><span>{tr("Status")}</span><b className={hasil.status === "Telat" ? "tag-telat" : "tag-hadir"}>{hasil.status}</b></div>
         </div>
       </div>
     );
@@ -103,7 +105,7 @@ export default function AbsenQR() {
       ) : (
         <>
           <label className="field" style={{ marginTop: 12 }}>
-            <span>Sesi</span>
+            <span>{tr("Sesi")}</span>
             <select value={pilih} onChange={(e) => setPilih(e.target.value)}>
               {sesi.map((s) => <option key={s.id} value={s.id}>{s.nama} · {String(s.jam_buka).slice(0,5)}–{String(s.jam_tutup).slice(0,5)}</option>)}
             </select>

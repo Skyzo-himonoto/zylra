@@ -115,7 +115,7 @@ export default function AppNav() {
             <button type="button" className="drawer-item drawer-tema" onClick={ganti}>
               <Icon name="moon" size={20} />
               <span>{tr("Tema putih / hitam")}</span>
-              <span className="drawer-note">{tr(tema === "terang" ? "Gelap" : "Terang")}</span>
+              <span className="drawer-note">{tr(tema === "terang" ? "Terang" : "Gelap")}</span>
             </button>
           </li>
         </ul>

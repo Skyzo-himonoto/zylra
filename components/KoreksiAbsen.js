@@ -1,10 +1,12 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { tanggalWIB } from "../lib/waktu";
 
 // Admin mencatat absen manual (HP mati, GPS bermasalah, atau lupa scan). Tercatat di riwayat.
 export default function KoreksiAbsen() {
+  const { tr } = useBahasa();
   const [anggota, setAnggota] = useState([]);
   const [form, setForm] = useState({ user_id: "", tanggal: tanggalWIB(), jam: "14:30", status: "Hadir", alasan: "" });
   const [pesan, setPesan] = useState("");
@@ -32,24 +34,24 @@ export default function KoreksiAbsen() {
 
   return (
     <form className="fitur-card auth-form" onSubmit={simpan} style={{ marginBottom: 14 }}>
-      <div className="eyebrow">Admin</div>
-      <h3 className="card-title">Koreksi absen manual</h3>
+      <div className="eyebrow">{tr("Admin")}</div>
+      <h3 className="card-title">{tr("Koreksi absen manual")}</h3>
       <label className="field"><span>Anggota</span>
         <select value={form.user_id} onChange={(e) => setForm({ ...form, user_id: e.target.value })}>
           {anggota.map((a) => <option key={a.id} value={a.id}>{a.nama || "Tanpa nama"}</option>)}
         </select>
       </label>
       <div className="row2">
-        <label className="field"><span>Tanggal</span><input type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required /></label>
-        <label className="field"><span>Jam</span><input type="time" value={form.jam} onChange={(e) => setForm({ ...form, jam: e.target.value })} required /></label>
+        <label className="field"><span>{tr("Tanggal")}</span><input type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required /></label>
+        <label className="field"><span>{tr("Jam")}</span><input type="time" value={form.jam} onChange={(e) => setForm({ ...form, jam: e.target.value })} required /></label>
       </div>
-      <label className="field"><span>Status</span>
+      <label className="field"><span>{tr("Status")}</span>
         <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-          <option>Hadir</option><option>Telat</option>
+          <option>{tr("Hadir")}</option><option>{tr("Telat")}</option>
         </select>
       </label>
-      <label className="field"><span>Alasan</span>
-        <input value={form.alasan} onChange={(e) => setForm({ ...form, alasan: e.target.value })} placeholder="Contoh: HP mati, GPS tidak akurat" required />
+      <label className="field"><span>{tr("Alasan")}</span>
+        <input value={form.alasan} onChange={(e) => setForm({ ...form, alasan: e.target.value })} placeholder={tr("Contoh: HP mati, GPS tidak akurat")} required />
       </label>
       <button className="btn btn-primary btn-block" disabled={busy || !form.user_id}>{busy ? "Menyimpan…" : "Simpan absen manual"}</button>
       {pesan ? <div className="note">{pesan}</div> : null}

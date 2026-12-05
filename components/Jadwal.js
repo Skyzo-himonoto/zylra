@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { konfirmasiHapus } from "../lib/konfirmasi";
@@ -9,6 +10,7 @@ import { tanggalWIB } from "../lib/waktu";
 
 // Jadwal: semua pengguna melihat; hanya admin menambah/hapus (dijaga RLS).
 export default function Jadwal({ admin }) {
+  const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [form, setForm] = useState({ judul: "", tanggal: tanggalWIB(), jam: "15:00", tempat: "" });
   const [pesan, setPesan] = useState("");
@@ -42,10 +44,10 @@ export default function Jadwal({ admin }) {
   return (
     <>
       <div className="fitur-card">
-        <div className="eyebrow">Kegiatan mendatang</div>
-        <h2>Jadwal</h2>
+        <div className="eyebrow">{tr("Kegiatan mendatang")}</div>
+        <h2>{tr("Jadwal")}</h2>
         {akan.length === 0 ? (
-          <div className="empty">Belum ada jadwal yang akan datang.</div>
+          <div className="empty">{tr("Belum ada jadwal yang akan datang.")}</div>
         ) : (
           <ul className="list list-cards">
             {akan.map((r) => (
@@ -64,14 +66,14 @@ export default function Jadwal({ admin }) {
       </div>
       {admin ? (
         <form className="fitur-card auth-form" onSubmit={tambah} style={{ marginTop: 14 }}>
-          <div className="eyebrow">Admin</div>
-          <h3 className="card-title">Tambah jadwal</h3>
-          <label className="field"><span>Judul</span><input value={form.judul} onChange={(e) => setForm({ ...form, judul: e.target.value })} placeholder="Latihan rutin" required /></label>
+          <div className="eyebrow">{tr("Admin")}</div>
+          <h3 className="card-title">{tr("Tambah jadwal")}</h3>
+          <label className="field"><span>{tr("Judul")}</span><input value={form.judul} onChange={(e) => setForm({ ...form, judul: e.target.value })} placeholder={tr("Latihan rutin")} required /></label>
           <div className="row2">
-            <label className="field"><span>Tanggal</span><input type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required /></label>
-            <label className="field"><span>Jam</span><input type="time" value={form.jam} onChange={(e) => setForm({ ...form, jam: e.target.value })} required /></label>
+            <label className="field"><span>{tr("Tanggal")}</span><input type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required /></label>
+            <label className="field"><span>{tr("Jam")}</span><input type="time" value={form.jam} onChange={(e) => setForm({ ...form, jam: e.target.value })} required /></label>
           </div>
-          <label className="field"><span>Tempat (opsional)</span><input value={form.tempat} onChange={(e) => setForm({ ...form, tempat: e.target.value })} placeholder="Lapangan" /></label>
+          <label className="field"><span>{tr("Tempat (opsional)")}</span><input value={form.tempat} onChange={(e) => setForm({ ...form, tempat: e.target.value })} placeholder={tr("Lapangan")} /></label>
           <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Menyimpan…" : "Simpan jadwal"}</button>
           {pesan ? <div className="note">{pesan}</div> : null}
         </form>
