@@ -1,4 +1,4 @@
--- ===== Kode undangan otomatis =====
+-- ===== Kode undangan otomatis + moderasi chat =====
 -- Jalankan di Supabase → SQL Editor sekali. Aman dijalankan ulang.
 
 -- 1. Kode undangan (satu baris, hanya admin yang bisa melihat)
@@ -9,7 +9,6 @@ create table if not exists public.kode_undangan (
 alter table public.kode_undangan enable row level security;
 drop policy if exists "kode_admin" on public.kode_undangan;
 create policy "kode_admin" on public.kode_undangan for select using (public.is_admin());
-grant select on public.kode_undangan to authenticated;
 
 insert into public.kode_undangan (id, kode) values (1, upper(encode(gen_random_bytes(5), 'hex')))
 on conflict (id) do nothing;
@@ -19,7 +18,7 @@ create or replace function public.buat_kode_undangan()
 returns text
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public
 as $$
 declare baru text := upper(encode(gen_random_bytes(5), 'hex'));
 begin
@@ -49,3 +48,7 @@ begin
   return new;
 end;
 $$;
+
+-- 3. Log moderasi: penghapusan pesan chat ikut tercatat
+drop trigger if exists audit_chat_pesan on public.chat_pesan;
+create trigger audit_chat_pesan after delete on public.chat_pesan for each row execute function public.catat_audit();

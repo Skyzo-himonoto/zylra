@@ -18,6 +18,7 @@ const MENU = [
   { id: "checklist", ic: "list", t: "Checklist", d: "Barang yang dibawa" },
   { id: "peringkat", ic: "chart", t: "Peringkat", d: "Kehadiran 30 hari terakhir" },
   { id: "galeri", ic: "spark", t: "Galeri", d: "Dokumentasi kegiatan" },
+  { id: "chat", ic: "bell", t: "Chat", d: "Diskusi anggota" },
   { id: "akun", ic: "user", t: "Akun", d: "Profil dan keamanan" },
 ];
 
