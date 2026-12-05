@@ -228,3 +228,6 @@ html.tema-ganti, html.tema-ganti *, html.tema-ganti *::before, html.tema-ganti *
 
 /* ===== Badge jumlah belum dibaca ===== */
 .badge-baru { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg); }
+
+/* ===== Tanda fitur dalam pengembangan ===== */
+.tag-wip { margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--tint); color: var(--muted); white-space: nowrap; }
