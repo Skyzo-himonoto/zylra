@@ -56,6 +56,13 @@ export default function Home() {
               <p>Buat sesi dan tampilkan QR untuk anggota</p>
             </a>
           ) : null}
+          {role === "admin" ? (
+            <a href="/fitur/riwayat" className="card" style={{ marginTop: 14 }}>
+              <div className="ic"><Icon name="list" size={22} /></div>
+              <h3>Riwayat tindakan</h3>
+              <p>Lihat siapa mengubah apa</p>
+            </a>
+          ) : null}
         </section>
         <section className="home-section">
           <h3>Fitur</h3>

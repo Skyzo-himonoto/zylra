@@ -14,6 +14,9 @@ import Kas from "../../../components/Kas";
 import Notifikasi from "../../../components/Notifikasi";
 import Statistik from "../../../components/Statistik";
 import Checklist from "../../../components/Checklist";
+import GantiPassword from "../../../components/GantiPassword";
+import KoreksiAbsen from "../../../components/KoreksiAbsen";
+import Riwayat from "../../../components/Riwayat";
 
 function useUser() {
   const router = useRouter();
@@ -101,6 +104,11 @@ function Akun({ user }) {
         <h3 className="card-title">Notifikasi di HP ini</h3>
         <Notifikasi />
       </div>
+      <div className="fitur-card" style={{ marginTop: 14 }}>
+        <div className="eyebrow">Keamanan</div>
+        <h3 className="card-title">Ganti password</h3>
+        <GantiPassword />
+      </div>
     </>
   );
 }
@@ -126,7 +134,7 @@ export default function Fitur({ params }) {
       <AbsenQR />
     </>
   ) : <AbsenQR />;
-  else if (nama === "rekap") isi = <Rekap user={user} admin={admin} />;
+  else if (nama === "rekap") isi = admin ? (<><KoreksiAbsen /><Rekap user={user} admin={admin} /></>) : <Rekap user={user} admin={admin} />;
   else if (nama === "akun") isi = <Akun user={user} />;
   else if (nama === "jadwal") isi = <Jadwal admin={admin} />;
   else if (nama === "pengumuman") isi = <Pengumuman admin={admin} nama={namaUser} />;
@@ -134,6 +142,7 @@ export default function Fitur({ params }) {
   else if (nama === "kas") isi = <Kas user={user} admin={admin} />;
   else if (nama === "statistik") isi = <Statistik user={user} />;
   else if (nama === "checklist") isi = <Checklist user={user} admin={admin} />;
+  else if (nama === "riwayat") isi = admin ? <Riwayat /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Riwayat tindakan hanya untuk admin.</p></div>;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];
     isi = (
