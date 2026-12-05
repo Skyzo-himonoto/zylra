@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { tanggalWIB } from "../lib/waktu";
@@ -11,6 +12,7 @@ function tambahHari(ymd, n) {
 }
 
 function Grafik({ data }) {
+  const { tr } = useBahasa();
   const max = Math.max(1, ...data.map((d) => d.v));
   const lebar = 320 / data.length;
   return (
@@ -32,6 +34,7 @@ function Grafik({ data }) {
 
 // Statistik dan lencana untuk satu anggota (dihitung dari catatan absen sendiri).
 export default function Statistik({ user }) {
+  const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [mode, setMode] = useState("hari");
 
@@ -87,12 +90,12 @@ export default function Statistik({ user }) {
   return (
     <>
       <div className="fitur-card">
-        <div className="eyebrow">Ringkasan</div>
-        <h2>Statistik</h2>
+        <div className="eyebrow">{tr("Ringkasan")}</div>
+        <h2>{tr("Statistik")}</h2>
         <div className="stat-row">
-          <div><span>Total</span><b>{total}</b></div>
-          <div><span>Telat</span><b className="tag-telat">{telat}</b></div>
-          <div><span>Streak</span><b className="tag-hadir">{streak} hari</b></div>
+          <div><span>{tr("Total")}</span><b>{total}</b></div>
+          <div><span>{tr("Telat")}</span><b className="tag-telat">{telat}</b></div>
+          <div><span>{tr("Streak")}</span><b className="tag-hadir">{streak} hari</b></div>
         </div>
       </div>
 
@@ -106,8 +109,8 @@ export default function Statistik({ user }) {
       </div>
 
       <div className="fitur-card" style={{ marginTop: 14 }}>
-        <div className="eyebrow">Pencapaian</div>
-        <h3 className="card-title">Lencana</h3>
+        <div className="eyebrow">{tr("Pencapaian")}</div>
+        <h3 className="card-title">{tr("Lencana")}</h3>
         <ul className="list list-cards">
           {lencana.map((l) => (
             <li key={l.n} style={{ opacity: l.ok ? 1 : 0.45 }}>

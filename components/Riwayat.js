@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import KnotLoader from "./KnotLoader";
@@ -8,6 +9,7 @@ const AKSI = { INSERT: "menambah", UPDATE: "mengubah", DELETE: "menghapus" };
 
 // Riwayat tindakan: siapa mengubah apa (hanya admin, dicatat oleh database).
 export default function Riwayat() {
+  const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [pesan, setPesan] = useState("");
 
@@ -22,10 +24,10 @@ export default function Riwayat() {
 
   return (
     <div className="fitur-card">
-      <div className="eyebrow">Admin</div>
-      <h2>Riwayat tindakan</h2>
+      <div className="eyebrow">{tr("Admin")}</div>
+      <h2>{tr("Riwayat tindakan")}</h2>
       {pesan ? <div className="note">{pesan}</div> : null}
-      {rows.length === 0 ? <div className="empty">Belum ada tindakan yang tercatat.</div> : (
+      {rows.length === 0 ? <div className="empty">{tr("Belum ada tindakan yang tercatat.")}</div> : (
         <ul className="list list-cards">
           {rows.map((r) => (
             <li key={r.id}>

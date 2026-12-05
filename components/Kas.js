@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "../lib/toast";
 import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -42,7 +43,7 @@ export default function Kas({ user, admin }) {
       { onConflict: "user_id,bulan" }
     );
     if (error) setPesan("Gagal menyimpan: " + error.message);
-    else { setPesan("Kas tersimpan."); muat(); }
+    else { setPesan("Kas tersimpan."); toast("Kas tersimpan."); muat(); }
     setBusy(false);
   }
 

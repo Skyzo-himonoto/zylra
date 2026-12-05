@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "../lib/toast";
 import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -27,14 +28,14 @@ export default function Jadwal({ admin }) {
     const { data: s } = await supabase.auth.getSession();
     const { error } = await supabase.from("jadwal").insert({ judul: form.judul.trim(), tanggal: form.tanggal, jam: form.jam, tempat: form.tempat.trim(), dibuat_oleh: s.session?.user.id });
     if (error) setPesan("Gagal menyimpan: " + error.message);
-    else { setForm({ ...form, judul: "", tempat: "" }); setPesan("Jadwal ditambahkan."); muat(); }
+    else { setForm({ ...form, judul: "", tempat: "" }); setPesan("Jadwal ditambahkan."); toast("Jadwal ditambahkan."); muat(); }
     setBusy(false);
   }
 
   async function hapus(id) {
     if (!konfirmasiHapus("jadwal ini")) return;
     const { error } = await supabase.from("jadwal").delete().eq("id", id);
-    if (error) setPesan("Gagal menghapus."); else muat();
+    if (error) { setPesan("Gagal menghapus."); toast("Gagal menghapus.", "err"); } else { toast("Jadwal dihapus."); muat(); }
   }
 
   if (rows === null) return <KnotLoader label="Memuat jadwal…" full={false} />;

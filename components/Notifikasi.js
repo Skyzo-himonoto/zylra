@@ -1,4 +1,6 @@
 "use client";
+import { toast } from "../lib/toast";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
@@ -10,6 +12,7 @@ function base64KeAray(b64) {
 
 // Tombol aktifkan notifikasi push di perangkat ini.
 export default function Notifikasi() {
+  const { tr } = useBahasa();
   const [status, setStatus] = useState("cek");
   const [busy, setBusy] = useState(false);
   const [pesan, setPesan] = useState("");
@@ -44,7 +47,7 @@ export default function Notifikasi() {
       });
       if (!r.ok) throw new Error((await r.json()).error);
       setStatus("aktif");
-      setPesan("Notifikasi aktif di perangkat ini.");
+      setPesan("Notifikasi aktif di perangkat ini."); toast("Notifikasi aktif di perangkat ini.");
     } catch (e) {
       setPesan("Gagal mengaktifkan: " + (e.message || "coba lagi"));
     }
@@ -54,7 +57,7 @@ export default function Notifikasi() {
   if (status === "cek") return null;
   if (status === "tidak-didukung") return <div className="note">Browser ini belum mendukung notifikasi push.</div>;
   if (status === "ditolak") return <div className="note">Notifikasi diblokir. Izinkan lewat pengaturan browser.</div>;
-  if (status === "aktif") return <div className="note">Notifikasi push sudah aktif di perangkat ini.</div>;
+  if (status === "aktif") return <div className="note">{tr("Notifikasi push sudah aktif di perangkat ini.")}</div>;
   return (
     <div>
       <button className="btn btn-primary btn-block" onClick={aktifkan} disabled={busy}>

@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import KnotLoader from "./KnotLoader";
@@ -7,6 +8,7 @@ const PERAN = ["sekretaris", "bendahara", "admin"];
 
 // Admin: membuat kode undangan untuk peran pengurus dan melihat status kodenya.
 export default function KodePeranAdmin() {
+  const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [pilih, setPilih] = useState("sekretaris");
   const [busy, setBusy] = useState(false);
@@ -33,10 +35,10 @@ export default function KodePeranAdmin() {
   return (
     <>
       <div className="fitur-card">
-        <div className="eyebrow">Admin</div>
-        <h3 className="card-title">Buat kode undangan pengurus</h3>
-        <p>Kode dipakai anggota untuk naik peran. Satu kode hanya bisa dipakai satu orang.</p>
-        <label className="field"><span>Peran</span>
+        <div className="eyebrow">{tr("Admin")}</div>
+        <h3 className="card-title">{tr("Buat kode undangan pengurus")}</h3>
+        <p>{tr("Kode dipakai anggota untuk naik peran. Satu kode hanya bisa dipakai satu orang.")}</p>
+        <label className="field"><span>{tr("Peran")}</span>
           <select value={pilih} onChange={(e) => setPilih(e.target.value)}>
             {PERAN.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
@@ -46,9 +48,9 @@ export default function KodePeranAdmin() {
       </div>
 
       <div className="fitur-card" style={{ marginTop: 14 }}>
-        <div className="eyebrow">Daftar</div>
-        <h2>Kode undangan</h2>
-        {rows.length === 0 ? <div className="empty">Belum ada kode.</div> : (
+        <div className="eyebrow">{tr("Daftar")}</div>
+        <h2>{tr("Kode undangan")}</h2>
+        {rows.length === 0 ? <div className="empty">{tr("Belum ada kode.")}</div> : (
           <ul className="list list-cards">
             {rows.map((r) => (
               <li key={r.id}>

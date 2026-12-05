@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../../lib/bahasa";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
@@ -15,6 +16,7 @@ function pesanError(msg = "") {
 }
 
 export default function Daftar() {
+  const { tr } = useBahasa();
   const router = useRouter();
   const [nama, setNama] = useState("");
   const [email, setEmail] = useState("");
@@ -51,15 +53,15 @@ export default function Daftar() {
           <span className="brand-mark"><Logo size={24} /></span>
           <span>Zylra</span>
         </a>
-        <div className="eyebrow">Akun baru</div>
-        <h1 className="auth-title">Buat akunmu</h1>
-        <p className="auth-sub">Cukup nama, email, dan password.</p>
+        <div className="eyebrow">{tr("Akun baru")}</div>
+        <h1 className="auth-title">{tr("Buat akunmu")}</h1>
+        <p className="auth-sub">{tr("Cukup nama, email, dan password.")}</p>
 
         <form onSubmit={daftar} className="auth-form">
-          <label className="field"><span>Nama</span><input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama lengkap" required /></label>
-          <label className="field"><span>Email</span><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" required /></label>
-          <label className="field"><span>Password</span><input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Minimal 6 karakter" required /></label>
-          <label className="field"><span>Ulangi password</span><input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="Ketik ulang password" required /></label>
+          <label className="field"><span>{tr("Nama")}</span><input value={nama} onChange={(e) => setNama(e.target.value)} placeholder={tr("Nama lengkap")} required /></label>
+          <label className="field"><span>{tr("Email")}</span><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" required /></label>
+          <label className="field"><span>{tr("Password")}</span><input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder={tr("Minimal 6 karakter")} required /></label>
+          <label className="field"><span>{tr("Ulangi password")}</span><input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder={tr("Ketik ulang password")} required /></label>
 
           {err ? <div className="auth-err">{err}</div> : null}
 
@@ -70,7 +72,7 @@ export default function Daftar() {
 
         <div className="auth-foot" style={{ marginTop: 10 }}><a href="/privasi">Kebijakan privasi</a> · <a href="/aturan">Aturan chat</a></div>
         <div className="auth-foot">
-          Sudah punya akun? <a href="/masuk">Masuk</a>
+          Sudah punya akun? <a href="/masuk">{tr("Masuk")}</a>
         </div>
       </div>
     </main>

@@ -6,6 +6,7 @@ import { ambilRole } from "../lib/peran";
 import { boleh } from "../lib/hak";
 import { useBahasa } from "../lib/bahasa";
 import BahasaToggle from "./BahasaToggle";
+import Toast from "./Toast";
 import Icon from "./Icon";
 import Logo from "./Logo";
 import ThemeToggle, { useTheme } from "./Theme";
@@ -63,6 +64,7 @@ export default function AppNav() {
 
   return (
     <>
+      <Toast />
       <nav className="nav">
         <div className="nav-left">
           <button className="icon-btn" onClick={() => setBuka(true)} aria-label="Buka menu">

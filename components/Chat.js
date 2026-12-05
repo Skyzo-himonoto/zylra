@@ -1,4 +1,6 @@
 "use client";
+import { toast } from "../lib/toast";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import KnotLoader from "./KnotLoader";
@@ -9,6 +11,7 @@ async function token() { const { data } = await supabase.auth.getSession(); retu
 
 // Live chat: ruang publik untuk semua anggota dan ruang privat dengan kode.
 export default function Chat({ user, admin }) {
+  const { tr } = useBahasa();
   const [rooms, setRooms] = useState(null);
   const [aktif, setAktif] = useState(null);
   const [pesan, setPesan] = useState([]);
@@ -55,7 +58,7 @@ export default function Chat({ user, admin }) {
       body: JSON.stringify({ room_id: aktif, kind, isi }),
     });
     const j = await r.json();
-    if (!r.ok) return setInfo(j.error || "Gagal mengirim.");
+    if (!r.ok) { toast(j.error || "Gagal mengirim.", "err"); return setInfo(j.error || "Gagal mengirim."); }
     if (kind === "teks") setTeks("");
   }
 
@@ -121,8 +124,8 @@ export default function Chat({ user, admin }) {
   return (
     <>
       <div className="fitur-card">
-        <div className="eyebrow">Ruang</div>
-        <label className="field"><span>Pilih ruang</span>
+        <div className="eyebrow">{tr("Ruang")}</div>
+        <label className="field"><span>{tr("Pilih ruang")}</span>
           <select value={aktif || ""} onChange={(e) => setAktif(e.target.value)}>
             {rooms.map((r) => <option key={r.id} value={r.id}>{r.nama}{r.tipe === "privat" ? " (privat)" : ""}</option>)}
           </select>
@@ -132,14 +135,14 @@ export default function Chat({ user, admin }) {
       <div className="fitur-card" style={{ marginTop: 14 }}>
         <h3 className="card-title">{ruangAktif?.nama || "Chat"}</h3>
         <div style={{ maxHeight: 420, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-          {pesan.length === 0 ? <div className="empty">Belum ada pesan. Mulai diskusi!</div> : pesan.map((m) => (
+          {pesan.length === 0 ? <div className="empty">{tr("Belum ada pesan. Mulai diskusi!")}</div> : pesan.map((m) => (
             <div key={m.id} className="note" style={{ alignSelf: m.user_id === user.id ? "flex-end" : "flex-start", maxWidth: "85%" }}>
               <b>{m.user_id === user.id ? "Kamu" : m.nama}</b>
               <div style={{ fontSize: m.kind === "stiker" ? 34 : 15 }}>{m.isi}</div>
               <div style={{ display: "flex", gap: 10, fontSize: 12 }}>
                 <span>{new Date(m.created_at).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })}</span>
                 {m.user_id !== user.id ? <button onClick={() => lapor(m.id)} style={{ background: "none", border: 0, color: "inherit", padding: 0 }}>Lapor</button> : null}
-                {admin ? <button onClick={() => hapus(m.id)} style={{ background: "none", border: 0, color: "#dc2626", padding: 0 }}>Hapus</button> : null}
+                {admin ? <button onClick={() => hapus(m.id)} style={{ background: "none", border: 0, color: "#dc2626", padding: 0 }}>{tr("Hapus")}</button> : null}
                 {admin && m.user_id !== user.id ? <button onClick={() => bekukan(m.user_id, m.nama)} style={{ background: "none", border: 0, color: "#dc2626", padding: 0 }}>Bekukan</button> : null}
               </div>
             </div>
@@ -153,34 +156,34 @@ export default function Chat({ user, admin }) {
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); if (teks.trim()) kirim("teks", teks); }} className="row2" style={{ marginTop: 10 }}>
-          <input value={teks} onChange={(e) => setTeks(e.target.value)} placeholder="Tulis pesan" maxLength={300} />
-          <button className="btn btn-primary">Kirim</button>
+          <input value={teks} onChange={(e) => setTeks(e.target.value)} placeholder={tr("Tulis pesan")} maxLength={300} />
+          <button className="btn btn-primary">{tr("Kirim")}</button>
         </form>
         {info ? <div className="note">{info}</div> : null}
       </div>
 
       <div className="fitur-card" style={{ marginTop: 14 }}>
-        <div className="eyebrow">Ruang privat</div>
-        <h3 className="card-title">Masuk dengan kode</h3>
+        <div className="eyebrow">{tr("Ruang privat")}</div>
+        <h3 className="card-title">{tr("Masuk dengan kode")}</h3>
         <form onSubmit={gabung} className="row2">
-          <input value={kodeGabung} onChange={(e) => setKodeGabung(e.target.value)} placeholder="Kode ruang" maxLength={12} />
-          <button className="btn btn-ghost">Gabung</button>
+          <input value={kodeGabung} onChange={(e) => setKodeGabung(e.target.value)} placeholder={tr("Kode ruang")} maxLength={12} />
+          <button className="btn btn-ghost">{tr("Gabung")}</button>
         </form>
       </div>
 
       {admin ? (
         <>
           <form className="fitur-card auth-form" onSubmit={buatRuang} style={{ marginTop: 14 }}>
-            <div className="eyebrow">Admin</div>
-            <h3 className="card-title">Buat ruang privat</h3>
-            <label className="field"><span>Nama ruang</span><input value={namaBaru} onChange={(e) => setNamaBaru(e.target.value)} placeholder="Misal: Panitia lomba" required /></label>
-            <button className="btn btn-primary btn-block">Buat ruang</button>
+            <div className="eyebrow">{tr("Admin")}</div>
+            <h3 className="card-title">{tr("Buat ruang privat")}</h3>
+            <label className="field"><span>{tr("Nama ruang")}</span><input value={namaBaru} onChange={(e) => setNamaBaru(e.target.value)} placeholder="Misal: Panitia lomba" required /></label>
+            <button className="btn btn-primary btn-block">{tr("Buat ruang")}</button>
             {kodeBaru ? <div className="note">Kode ruang: <b>{kodeBaru}</b>. Bagikan hanya ke yang berhak.</div> : null}
           </form>
           <div className="fitur-card" style={{ marginTop: 14 }}>
-            <div className="eyebrow">Admin</div>
-            <h3 className="card-title">Laporan pesan</h3>
-            <button className="btn btn-ghost" onClick={bukaLaporan}>Muat laporan</button>
+            <div className="eyebrow">{tr("Admin")}</div>
+            <h3 className="card-title">{tr("Laporan pesan")}</h3>
+            <button className="btn btn-ghost" onClick={bukaLaporan}>{tr("Muat laporan")}</button>
             <ul className="list" style={{ marginTop: 10 }}>
               {laporan.map((l) => <li key={l.id}><span>{l.alasan || "Tanpa alasan"}</span><small>{l.pesan_id.slice(0, 8)}</small></li>)}
             </ul>

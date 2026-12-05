@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "../lib/toast";
 import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -31,7 +32,7 @@ export default function Izin({ user, admin }) {
       tanggal: form.tanggal, jenis: form.jenis, alasan: form.alasan.trim(),
     });
     if (error) setPesan("Gagal mengajukan: " + error.message);
-    else { setForm({ ...form, alasan: "" }); setPesan("Izin diajukan. Tunggu persetujuan admin."); muat(); }
+    else { setForm({ ...form, alasan: "" }); setPesan("Izin diajukan. Tunggu persetujuan admin."); toast("Izin diajukan. Tunggu persetujuan admin."); muat(); }
     setBusy(false);
   }
 

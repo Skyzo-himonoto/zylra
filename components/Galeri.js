@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { konfirmasiHapus } from "../lib/konfirmasi";
@@ -6,6 +7,7 @@ import KnotLoader from "./KnotLoader";
 
 // Galeri dokumentasi kegiatan. File disimpan privat; hanya yang login yang bisa melihat.
 export default function Galeri({ user, admin }) {
+  const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [url, setUrl] = useState({});
   const [judul, setJudul] = useState("");
@@ -53,25 +55,25 @@ export default function Galeri({ user, admin }) {
     <>
       {admin ? (
         <form className="fitur-card auth-form" onSubmit={unggah}>
-          <div className="eyebrow">Admin</div>
-          <h3 className="card-title">Tambah foto</h3>
-          <label className="field"><span>Keterangan</span><input value={judul} onChange={(e) => setJudul(e.target.value)} placeholder="Latihan minggu ini" /></label>
-          <label className="field"><span>Foto (maks 5 MB)</span><input name="berkas" type="file" accept="image/*" /></label>
+          <div className="eyebrow">{tr("Admin")}</div>
+          <h3 className="card-title">{tr("Tambah foto")}</h3>
+          <label className="field"><span>{tr("Keterangan")}</span><input value={judul} onChange={(e) => setJudul(e.target.value)} placeholder={tr("Latihan minggu ini")} /></label>
+          <label className="field"><span>{tr("Foto (maks 5 MB)")}</span><input name="berkas" type="file" accept="image/*" /></label>
           <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Mengunggah…" : "Unggah"}</button>
           {pesan ? <div className="note">{pesan}</div> : null}
         </form>
       ) : null}
       <div className="fitur-card" style={{ marginTop: admin ? 14 : 0 }}>
-        <div className="eyebrow">Dokumentasi</div>
-        <h2>Galeri</h2>
+        <div className="eyebrow">{tr("Dokumentasi")}</div>
+        <h2>{tr("Galeri")}</h2>
         {!admin && pesan ? <div className="note">{pesan}</div> : null}
-        {rows.length === 0 ? <div className="empty">Belum ada foto.</div> : (
+        {rows.length === 0 ? <div className="empty">{tr("Belum ada foto.")}</div> : (
           <div className="galeri-grid">
             {rows.map((r) => (
               <div key={r.id} className="galeri-item">
                 {url[r.id] ? <img src={url[r.id]} alt={r.judul || "Foto kegiatan"} /> : <div className="empty">Memuat…</div>}
                 {r.judul ? <small>{r.judul}</small> : null}
-                {admin ? <button className="btn btn-ghost" onClick={() => hapus(r)}>Hapus</button> : null}
+                {admin ? <button className="btn btn-ghost" onClick={() => hapus(r)}>{tr("Hapus")}</button> : null}
               </div>
             ))}
           </div>

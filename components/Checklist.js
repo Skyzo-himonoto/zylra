@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { konfirmasiHapus } from "../lib/konfirmasi";
@@ -7,6 +8,7 @@ import KnotLoader from "./KnotLoader";
 
 // Checklist barang per kegiatan. Anggota mencentang; admin menambah dan menghapus barang.
 export default function Checklist({ user, admin }) {
+  const { tr } = useBahasa();
   const [jadwal, setJadwal] = useState(null);
   const [pilih, setPilih] = useState("");
   const [items, setItems] = useState([]);
@@ -67,22 +69,22 @@ export default function Checklist({ user, admin }) {
     <>
       <div className="fitur-card">
         <div className="eyebrow">Kegiatan</div>
-        <label className="field"><span>Pilih kegiatan</span>
+        <label className="field"><span>{tr("Pilih kegiatan")}</span>
           <select value={pilih} onChange={(e) => setPilih(e.target.value)}>
             {jadwal.map((j) => <option key={j.id} value={j.id}>{j.judul} · {j.tanggal}</option>)}
           </select>
         </label>
         {items.length > 0 ? (
           <div className="stat-row" style={{ marginTop: 14 }}>
-            <div><span>Sudah dibawa</span><b className="tag-hadir">{selesai}</b></div>
-            <div><span>Total</span><b>{items.length}</b></div>
+            <div><span>{tr("Sudah dibawa")}</span><b className="tag-hadir">{selesai}</b></div>
+            <div><span>{tr("Total")}</span><b>{items.length}</b></div>
           </div>
         ) : null}
       </div>
 
       <div className="fitur-card" style={{ marginTop: 14 }}>
-        <h3 className="card-title">Barang yang dibawa</h3>
-        {items.length === 0 ? <div className="empty">Belum ada barang untuk kegiatan ini.</div> : (
+        <h3 className="card-title">{tr("Barang yang dibawa")}</h3>
+        {items.length === 0 ? <div className="empty">{tr("Belum ada barang untuk kegiatan ini.")}</div> : (
           <ul className="list list-cards">
             {items.map((it) => (
               <li key={it.id} style={{ cursor: "pointer" }} onClick={() => toggle(it.id)}>
@@ -94,8 +96,8 @@ export default function Checklist({ user, admin }) {
         )}
         {admin ? (
           <form onSubmit={tambah} className="row2" style={{ marginTop: 14 }}>
-            <input value={teks} onChange={(e) => setTeks(e.target.value)} placeholder="Nama barang, misal: Tas robot" />
-            <button className="btn btn-primary">Tambah</button>
+            <input value={teks} onChange={(e) => setTeks(e.target.value)} placeholder={tr("Nama barang, misal: Tas robot")} />
+            <button className="btn btn-primary">{tr("Tambah")}</button>
           </form>
         ) : null}
         {pesan ? <div className="note">{pesan}</div> : null}

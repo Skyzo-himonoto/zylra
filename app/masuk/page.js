@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../../lib/bahasa";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
@@ -16,6 +17,7 @@ function pesanError(msg = "") {
 }
 
 export default function Masuk() {
+  const { tr } = useBahasa();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
@@ -46,17 +48,17 @@ export default function Masuk() {
           <span className="brand-mark"><Logo size={24} /></span>
           <span>Zylra</span>
         </a>
-        <div className="eyebrow">Selamat datang kembali</div>
-        <h1 className="auth-title">Masuk ke akunmu</h1>
-        <p className="auth-sub">Pakai email dan password yang kamu daftarkan.</p>
+        <div className="eyebrow">{tr("Selamat datang kembali")}</div>
+        <h1 className="auth-title">{tr("Masuk ke akunmu")}</h1>
+        <p className="auth-sub">{tr("Pakai email dan password yang kamu daftarkan.")}</p>
 
         <form onSubmit={masuk} className="auth-form">
           <label className="field">
-            <span>Email</span>
+            <span>{tr("Email")}</span>
             <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" required />
           </label>
           <label className="field">
-            <span>Password</span>
+            <span>{tr("Password")}</span>
             <div className="pw-wrap">
               <input type={show ? "text" : "password"} autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Masukkan password" required />
               <button type="button" className="pw-eye" onClick={() => setShow(!show)} aria-label="Tampilkan password">
@@ -72,10 +74,10 @@ export default function Masuk() {
           </button>
         </form>
 
-        <div style={{ textAlign: "right", marginTop: 8 }}><a href="/reset">Lupa password?</a></div>
+        <div style={{ textAlign: "right", marginTop: 8 }}><a href="/reset">{tr("Lupa password?")}</a></div>
 
         <div className="auth-foot">
-          Belum punya akun? <a href="/daftar">Daftar sekarang</a>
+          Belum punya akun? <a href="/daftar">{tr("Daftar sekarang")}</a>
         </div>
       </div>
     </main>

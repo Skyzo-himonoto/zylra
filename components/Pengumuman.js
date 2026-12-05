@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "../lib/toast";
 import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -32,7 +33,7 @@ export default function Pengumuman({ admin, nama, user }) {
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.session.access_token },
         body: JSON.stringify({ judul: form.judul.trim(), isi: form.isi.trim() }),
       }).catch(() => {});
-      setForm({ judul: "", isi: "" }); setPesan("Pengumuman terbit dan notifikasi dikirim."); muat();
+      setForm({ judul: "", isi: "" }); setPesan("Pengumuman terbit dan notifikasi dikirim."); toast("Pengumuman terbit dan notifikasi dikirim."); muat();
     }
     setBusy(false);
   }

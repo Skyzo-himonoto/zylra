@@ -1,4 +1,5 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import KnotLoader from "./KnotLoader";
@@ -19,6 +20,7 @@ async function panggil(body) {
 
 // Admin: tambah anggota, atur peran, dan reset password sementara.
 export default function AdminAnggota({ user }) {
+  const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [form, setForm] = useState({ nama: "", email: "", role: "anggota" });
   const [hasil, setHasil] = useState(null);
@@ -61,11 +63,11 @@ export default function AdminAnggota({ user }) {
   return (
     <>
       <form className="fitur-card auth-form" onSubmit={buat}>
-        <div className="eyebrow">Admin</div>
-        <h3 className="card-title">Tambah anggota</h3>
-        <label className="field"><span>Nama</span><input value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} placeholder="Nama lengkap" required /></label>
-        <label className="field"><span>Email</span><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="nama@email.com" required /></label>
-        <label className="field"><span>Peran</span>
+        <div className="eyebrow">{tr("Admin")}</div>
+        <h3 className="card-title">{tr("Tambah anggota")}</h3>
+        <label className="field"><span>{tr("Nama")}</span><input value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} placeholder={tr("Nama lengkap")} required /></label>
+        <label className="field"><span>{tr("Email")}</span><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="nama@email.com" required /></label>
+        <label className="field"><span>{tr("Peran")}</span>
           <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
             {PERAN.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
@@ -76,15 +78,15 @@ export default function AdminAnggota({ user }) {
 
       {hasil ? (
         <div className="fitur-card" style={{ marginTop: 14 }}>
-          <div className="eyebrow">Catat sekarang</div>
+          <div className="eyebrow">{tr("Catat sekarang")}</div>
           <h3 className="card-title">{hasil.judul}</h3>
           <div className="note">Email: <b>{hasil.email}</b><br />Password sementara: <b style={{ letterSpacing: 1 }}>{hasil.password}</b></div>
-          <p>Berikan ke anggota. Password ini hanya tampil sekali, dan anggota wajib menggantinya saat pertama masuk.</p>
+          <p>{tr("Berikan ke anggota. Password ini hanya tampil sekali, dan anggota wajib menggantinya saat pertama masuk.")}</p>
         </div>
       ) : null}
 
       <div className="fitur-card" style={{ marginTop: 14 }}>
-        <div className="eyebrow">Daftar</div>
+        <div className="eyebrow">{tr("Daftar")}</div>
         <h2>Anggota ({rows.length})</h2>
         <ul className="list list-cards">
           {rows.map((r) => (
@@ -96,7 +98,7 @@ export default function AdminAnggota({ user }) {
                   {PERAN.map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
               </div>
-              {r.id !== user.id ? <button className="btn btn-ghost" onClick={() => reset(r)}>Reset password</button> : null}
+              {r.id !== user.id ? <button className="btn btn-ghost" onClick={() => reset(r)}>{tr("Reset password")}</button> : null}
             </li>
           ))}
         </ul>

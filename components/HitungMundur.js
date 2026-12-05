@@ -1,10 +1,12 @@
 "use client";
+import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { tanggalWIB } from "../lib/waktu";
 
 // Hitung mundur ke kegiatan berikutnya (waktu WIB).
 export default function HitungMundur() {
+  const { tr } = useBahasa();
   const [kegiatan, setKegiatan] = useState(null);
   const [now, setNow] = useState(Date.now());
 

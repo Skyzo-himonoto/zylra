@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "../lib/toast";
 import { useBahasa } from "../lib/bahasa";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -28,7 +29,7 @@ export default function KoreksiAbsen() {
       metode: "Manual", keterangan: form.alasan.trim(), dicatat_oleh: s.session?.user.id,
     });
     if (error) setPesan("Gagal menyimpan: " + error.message);
-    else { setForm({ ...form, alasan: "" }); setPesan("Absen manual tercatat."); }
+    else { setForm({ ...form, alasan: "" }); setPesan("Absen manual tercatat."); toast("Absen manual tercatat."); }
     setBusy(false);
   }
 
