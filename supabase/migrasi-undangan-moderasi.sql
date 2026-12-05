@@ -18,7 +18,7 @@ create or replace function public.buat_kode_undangan()
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare baru text := upper(encode(gen_random_bytes(5), 'hex'));
 begin
@@ -34,7 +34,7 @@ create or replace function public.buat_profil_baru()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare kode_benar text;
 begin
