@@ -208,3 +208,8 @@ select { background: var(--bg); border: 1px solid var(--line); color: var(--ink)
 .drawer-tema { width: 100%; border: 0; background: none; font: inherit; text-align: left; }
 
 .badge-peran { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--tint); color: var(--ink); }
+
+/* ===== Galeri ===== */
+.galeri-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.galeri-item { display: flex; flex-direction: column; gap: 6px; }
+.galeri-item img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 14px; }

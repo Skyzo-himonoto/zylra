@@ -16,6 +16,8 @@ const MENU = [
   { id: "kas", ic: "chart", t: "Kas", d: "Kas bulanan per anggota" },
   { id: "statistik", ic: "spark", t: "Statistik", d: "Grafik dan lencana" },
   { id: "checklist", ic: "list", t: "Checklist", d: "Barang yang dibawa" },
+  { id: "peringkat", ic: "chart", t: "Peringkat", d: "Kehadiran 30 hari terakhir" },
+  { id: "galeri", ic: "spark", t: "Galeri", d: "Dokumentasi kegiatan" },
   { id: "akun", ic: "user", t: "Akun", d: "Profil dan keamanan" },
 ];
 

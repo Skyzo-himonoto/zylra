@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
 import KnotLoader from "./KnotLoader";
+import KomentarPengumuman from "./KomentarPengumuman";
 
 // Pengumuman: semua pengguna melihat; hanya admin menulis dan menghapus (dijaga RLS).
-export default function Pengumuman({ admin, nama }) {
+export default function Pengumuman({ admin, nama, user }) {
   const [rows, setRows] = useState(null);
   const [form, setForm] = useState({ judul: "", isi: "" });
   const [pesan, setPesan] = useState("");
@@ -69,6 +70,7 @@ export default function Pengumuman({ admin, nama }) {
                   <small>{r.oleh_nama}</small>
                 </div>
                 {admin ? <button className="icon-btn" onClick={() => hapus(r.id)} aria-label="Hapus pengumuman"><Icon name="close" size={16} /></button> : null}
+                <KomentarPengumuman id={r.id} user={{ id: user.id }} admin={admin} nama={nama} />
               </li>
             ))}
           </ul>
