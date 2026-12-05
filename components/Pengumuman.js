@@ -20,7 +20,7 @@ export default function Pengumuman({ admin, nama, user }) {
     const { data, error } = await supabase.from("pengumuman").select("*").order("created_at", { ascending: false });
     setRows(error ? [] : data || []);
   }
-  useEffect(() => { muat(); }, []);
+  useEffect(() => { muat(); localStorage.setItem("zylra-terakhir-pengumuman", new Date().toISOString()); }, []);
 
   async function tulis(e) {
     e.preventDefault(); setBusy(true); setPesan("");

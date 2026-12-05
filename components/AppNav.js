@@ -39,12 +39,27 @@ const MENU = [
 export default function AppNav() {
   const [buka, setBuka] = useState(false);
   const [role, setRole] = useState("anggota");
+  const [baru, setBaru] = useState(0);
   const { tema, ganti } = useTheme();
   const { tr } = useBahasa();
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => { setBuka(false); }, [pathname]);
+  useEffect(() => {
+    async function hitungBaru() {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return;
+      const sejak = localStorage.getItem("zylra-terakhir-pengumuman") || "1970-01-01T00:00:00Z";
+      const { count } = await supabase.from("pengumuman").select("id", { count: "exact", head: true }).gt("created_at", sejak);
+      setBaru(count || 0);
+    }
+    hitungBaru();
+    const ulang = () => hitungBaru();
+    window.addEventListener("storage", ulang);
+    return () => window.removeEventListener("storage", ulang);
+  }, [pathname]);
+
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       const u = data.session?.user;
@@ -67,8 +82,9 @@ export default function AppNav() {
       <Toast />
       <nav className="nav">
         <div className="nav-left">
-          <button className="icon-btn" onClick={() => setBuka(true)} aria-label="Buka menu">
+          <button className="icon-btn" onClick={() => setBuka(true)} aria-label="Buka menu" style={{ position: "relative" }}>
             <Icon name="menu" size={20} />
+            {baru > 0 ? <span className="badge-baru">{baru > 9 ? "9+" : baru}</span> : null}
           </button>
           <a href="/home" className="brand">
             <span className="brand-mark"><Logo size={22} /></span>
