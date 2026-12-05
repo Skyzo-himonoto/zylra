@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
 import KnotLoader from "./KnotLoader";
+import Cuaca from "./Cuaca";
 import { tanggalWIB } from "../lib/waktu";
 
 // Jadwal: semua pengguna melihat; hanya admin menambah/hapus (dijaga RLS).
@@ -52,6 +53,7 @@ export default function Jadwal({ admin }) {
                 <div className="jd-tx">
                   <b>{r.judul}</b>
                   <span>{r.tanggal} · {String(r.jam).slice(0, 5)} WIB{r.tempat ? ` · ${r.tempat}` : ""}</span>
+                  <Cuaca tanggal={r.tanggal} />
                 </div>
                 {admin ? <button className="icon-btn" onClick={() => hapus(r.id)} aria-label="Hapus jadwal"><Icon name="close" size={16} /></button> : null}
               </li>

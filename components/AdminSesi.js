@@ -15,7 +15,7 @@ export default function AdminSesi() {
   const [form, setForm] = useState({ nama: "Latihan", tanggal: tanggalWIB(), jam_buka: "14:30", jam_telat: "15:00", jam_tutup: "16:00", lat: "", lng: "", radius: "100" });
 
   async function muat() {
-    const { data, error } = await supabase.from("sesi").select("*").eq("tanggal", tanggalWIB()).order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("sesi").select("id, nama, tanggal, jam_buka, jam_telat, jam_tutup, radius, dibuat_oleh, created_at").eq("tanggal", tanggalWIB()).order("created_at", { ascending: false });
     if (error) return setPesan("Gagal memuat sesi: " + error.message);
     setDaftar(data || []);
   }

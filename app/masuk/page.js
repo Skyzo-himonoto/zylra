@@ -69,6 +69,8 @@ export default function Masuk() {
           </button>
         </form>
 
+        <div style={{ textAlign: "right", marginTop: 8 }}><a href="/reset">Lupa password?</a></div>
+
         <div className="auth-foot">
           Belum punya akun? <a href="/daftar">Daftar sekarang</a>
         </div>
