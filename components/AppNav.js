@@ -3,16 +3,17 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import { ambilRole } from "../lib/peran";
+import { boleh } from "../lib/hak";
 import Icon from "./Icon";
 import Logo from "./Logo";
 import ThemeToggle, { useTheme } from "./Theme";
 
 // Menu khusus admin (hanya tampil untuk admin)
 const MENU_ADMIN = [
-  { href: "/fitur/anggota", ic: "user", t: "Anggota" },
-  { href: "/fitur/kode", ic: "lock", t: "Kode undangan" },
-  { href: "/admin/sesi", ic: "settings", t: "Panel sesi absen" },
-  { href: "/fitur/riwayat", ic: "list", t: "Riwayat tindakan" },
+  { href: "/fitur/anggota", ic: "user", t: "Anggota", fitur: "anggota" },
+  { href: "/fitur/kode", ic: "lock", t: "Kode undangan", fitur: "kode" },
+  { href: "/admin/sesi", ic: "settings", t: "Panel sesi absen", fitur: "sesi" },
+  { href: "/fitur/riwayat", ic: "list", t: "Riwayat tindakan", fitur: "riwayat" },
 ];
 
 const MENU = [
@@ -34,7 +35,7 @@ const MENU = [
 // Bar atas dengan tombol menu (hamburger) dan laci samping.
 export default function AppNav() {
   const [buka, setBuka] = useState(false);
-  const [admin, setAdmin] = useState(false);
+  const [role, setRole] = useState("anggota");
   const { tema, ganti } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
@@ -43,7 +44,7 @@ export default function AppNav() {
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       const u = data.session?.user;
-      if (u) setAdmin((await ambilRole(u.id)) === "admin");
+      if (u) setRole(await ambilRole(u.id));
     });
   }, []);
   useEffect(() => {
@@ -86,7 +87,7 @@ export default function AppNav() {
 
         <div className="drawer-sec">Menu</div>
         <ul className="drawer-list">
-          {(admin ? [...MENU, ...MENU_ADMIN.map((m) => ({ ...m, admin: true }))] : MENU).map((m) => (
+          {[...MENU, ...MENU_ADMIN.filter((m) => boleh(role, m.fitur))].map((m) => (
             <li key={m.href}>
               <a href={m.href} className={`drawer-item ${pathname === m.href ? "on" : ""}`}>
                 <Icon name={m.ic} size={20} />

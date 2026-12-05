@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
 import { ambilRole } from "../../../lib/peran";
+import { boleh } from "../../../lib/hak";
+import { unduhCSV } from "../../../lib/csv";
 import AppNav from "../../../components/AppNav";
 import KnotLoader from "../../../components/KnotLoader";
 import Icon from "../../../components/Icon";
@@ -17,7 +19,6 @@ import Checklist from "../../../components/Checklist";
 import GantiPassword from "../../../components/GantiPassword";
 import KoreksiAbsen from "../../../components/KoreksiAbsen";
 import Riwayat from "../../../components/Riwayat";
-import { unduhCSV } from "../../../lib/csv";
 import Peringkat from "../../../components/Peringkat";
 import Galeri from "../../../components/Galeri";
 import Chat from "../../../components/Chat";
@@ -43,26 +44,25 @@ function useUser() {
   return { user, role };
 }
 
-// Rekap: anggota melihat catatannya sendiri; admin melihat semua anggota.
-function Rekap({ user, admin }) {
+function Rekap({ user, bolehLihatSemua }) {
   const [rows, setRows] = useState(null);
   const [pesan, setPesan] = useState("");
   useEffect(() => {
-    let q = supabase.from("absen").select("*").order("tanggal", { ascending: false }).limit(admin ? 1000 : 60);
-    if (!admin) q = q.eq("user_id", user.id);
+    let q = supabase.from("absen").select("*").order("tanggal", { ascending: false }).limit(bolehLihatSemua ? 1000 : 60);
+    if (!bolehLihatSemua) q = q.eq("user_id", user.id);
     q.then(({ data, error }) => {
       if (error) setPesan("Gagal memuat: " + error.message);
       setRows(error ? [] : data || []);
     });
-  }, [user.id, admin]);
+  }, [user.id, bolehLihatSemua]);
   if (rows === null) return <KnotLoader label="Memuat rekap…" full={false} />;
   const hadir = rows.filter((r) => r.status === "Hadir").length;
   const telat = rows.filter((r) => r.status === "Telat").length;
   return (
     <div className="fitur-card">
-      <div className="eyebrow">{admin ? "Semua anggota" : "Kehadiran kamu"}</div>
+      <div className="eyebrow">{bolehLihatSemua ? "Semua anggota" : "Kehadiran kamu"}</div>
       <h2>Rekap</h2>
-      {admin && rows.length > 0 ? (
+      {bolehLihatSemua && rows.length > 0 ? (
         <button className="btn btn-ghost" style={{ marginBottom: 14 }} onClick={() => unduhCSV("rekap-absen.csv",
           ["Tanggal", "Jam", "Nama", "Status", "Metode", "Keterangan"],
           rows.map((r) => [r.tanggal, String(r.jam).slice(0, 5), r.nama, r.status, r.metode, r.keterangan || ""]))}>
@@ -79,8 +79,8 @@ function Rekap({ user, admin }) {
         <ul className="list">
           {rows.map((r) => (
             <li key={r.id}>
-              <span>{admin ? r.nama : r.tanggal}</span>
-              <span>{admin ? r.tanggal : String(r.jam).slice(0, 5)}</span>
+              <span>{bolehLihatSemua ? r.nama : r.tanggal}</span>
+              <span>{bolehLihatSemua ? r.tanggal : String(r.jam).slice(0, 5)}</span>
               <b className={r.status === "Telat" ? "tag-telat" : "tag-hadir"}>{r.status}</b>
             </li>
           ))}
@@ -90,7 +90,7 @@ function Rekap({ user, admin }) {
   );
 }
 
-function Akun({ user, admin }) {
+function Akun({ user }) {
   const [nama, setNama] = useState(user.user_metadata?.nama || "");
   const [pesan, setPesan] = useState("");
   const [busy, setBusy] = useState(false);
@@ -119,7 +119,6 @@ function Akun({ user, admin }) {
         <h3 className="card-title">Notifikasi di HP ini</h3>
         <Notifikasi />
       </div>
-
       <div className="fitur-card" style={{ marginTop: 14 }}>
         <div className="eyebrow">Keamanan</div>
         <h3 className="card-title">Ganti password</h3>
@@ -151,20 +150,25 @@ export default function Fitur({ params }) {
       <AbsenQR />
     </>
   ) : <AbsenQR />;
-  else if (nama === "rekap") isi = admin ? (<><KoreksiAbsen /><Rekap user={user} admin={admin} /></>) : <Rekap user={user} admin={admin} />;
-  else if (nama === "akun") isi = <Akun user={user} admin={admin} />;
-  else if (nama === "jadwal") isi = <Jadwal admin={admin} />;
-  else if (nama === "pengumuman") isi = <Pengumuman admin={admin} nama={namaUser} user={user} />;
-  else if (nama === "izin") isi = <Izin user={user} admin={admin} />;
-  else if (nama === "kas") isi = <Kas user={user} admin={admin} />;
+  else if (nama === "rekap") isi = (
+    <>
+      {boleh(role, "absen") ? <KoreksiAbsen /> : null}
+      <Rekap user={user} bolehLihatSemua={boleh(role, "rekap")} />
+    </>
+  );
+  else if (nama === "akun") isi = <Akun user={user} />;
+  else if (nama === "jadwal") isi = <Jadwal admin={boleh(role, "jadwal")} />;
+  else if (nama === "pengumuman") isi = <Pengumuman admin={boleh(role, "pengumuman")} nama={namaUser} user={user} />;
+  else if (nama === "izin") isi = <Izin user={user} admin={boleh(role, "izin")} />;
+  else if (nama === "kas") isi = <Kas user={user} admin={boleh(role, "kas")} />;
   else if (nama === "statistik") isi = <Statistik user={user} />;
   else if (nama === "checklist") isi = <Checklist user={user} admin={admin} />;
   else if (nama === "peringkat") isi = <Peringkat admin={admin} />;
   else if (nama === "galeri") isi = <Galeri user={user} admin={admin} />;
   else if (nama === "chat") isi = <Chat user={user} admin={admin} />;
+  else if (nama === "riwayat") isi = boleh(role, "riwayat") ? <Riwayat /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Riwayat tindakan hanya untuk pengurus.</p></div>;
   else if (nama === "anggota") isi = admin ? <AdminAnggota user={user} /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Hanya untuk admin.</p></div>;
   else if (nama === "kode") isi = admin ? <KodePeranAdmin /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Hanya untuk admin.</p></div>;
-  else if (nama === "riwayat") isi = admin ? <Riwayat /> : <div className="fitur-card"><h2>Tidak ada akses</h2><p>Riwayat tindakan hanya untuk admin.</p></div>;
   else {
     const [judul, teks] = SEGERA[nama] || ["Fitur", "Fitur tidak ditemukan."];
     isi = (
