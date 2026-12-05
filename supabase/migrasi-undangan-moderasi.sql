@@ -9,6 +9,7 @@ create table if not exists public.kode_undangan (
 alter table public.kode_undangan enable row level security;
 drop policy if exists "kode_admin" on public.kode_undangan;
 create policy "kode_admin" on public.kode_undangan for select using (public.is_admin());
+grant select on public.kode_undangan to authenticated;
 
 insert into public.kode_undangan (id, kode) values (1, upper(encode(gen_random_bytes(5), 'hex')))
 on conflict (id) do nothing;
@@ -34,7 +35,7 @@ create or replace function public.buat_profil_baru()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public
 as $$
 declare kode_benar text;
 begin
