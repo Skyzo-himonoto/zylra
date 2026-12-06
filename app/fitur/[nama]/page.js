@@ -23,6 +23,7 @@ import Riwayat from "../../../components/Riwayat";
 import Peringkat from "../../../components/Peringkat";
 import Galeri from "../../../components/Galeri";
 import Chat from "../../../components/Chat";
+import DalamPengembangan from "../../../components/DalamPengembangan";
 import KodePeranAdmin from "../../../components/KodePeranAdmin";
 import KodePeranAnggota from "../../../components/KodePeranAnggota";
 import AdminAnggota from "../../../components/AdminAnggota";
@@ -170,7 +171,7 @@ export default function Fitur({ params }) {
   else if (nama === "checklist") isi = <Checklist user={user} admin={admin} />;
   else if (nama === "peringkat") isi = <Peringkat admin={admin} />;
   else if (nama === "galeri") isi = <Galeri user={user} admin={admin} />;
-  else if (nama === "chat") isi = <Chat user={user} admin={admin} />;
+  else if (nama === "chat") isi = <DalamPengembangan judul={tr("Chat")} />;
   else if (nama === "riwayat") isi = boleh(role, "riwayat") ? <Riwayat /> : <div className="fitur-card"><h2>{tr("Tidak ada akses")}</h2><p>{tr("Riwayat tindakan hanya untuk pengurus.")}</p></div>;
   else if (nama === "anggota") isi = admin ? <AdminAnggota user={user} /> : <div className="fitur-card"><h2>{tr("Tidak ada akses")}</h2><p>{tr("Hanya untuk admin.")}</p></div>;
   else if (nama === "kode") isi = admin ? <KodePeranAdmin /> : <div className="fitur-card"><h2>{tr("Tidak ada akses")}</h2><p>{tr("Hanya untuk admin.")}</p></div>;

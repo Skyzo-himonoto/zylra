@@ -31,7 +31,7 @@ const MENU = [
   { href: "/fitur/checklist", ic: "list", t: "Checklist" },
   { href: "/fitur/peringkat", ic: "chart", t: "Peringkat" },
   { href: "/fitur/galeri", ic: "spark", t: "Galeri" },
-  { href: "/fitur/chat", ic: "bell", t: "Chat" },
+  { href: "/fitur/chat", ic: "bell", t: "Chat", wip: true },
   { href: "/fitur/akun", ic: "user", t: "Akun" },
 ];
 
@@ -116,6 +116,7 @@ export default function AppNav() {
               <a href={m.href} className={`drawer-item ${pathname === m.href ? "on" : ""}`}>
                 <Icon name={m.ic} size={20} />
                 <span>{tr(m.t)}</span>
+                {m.wip ? <small className="tag-wip">{tr("Dalam pengembangan")}</small> : null}
               </a>
             </li>
           ))}
