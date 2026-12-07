@@ -13,6 +13,7 @@ import Jadwal from "../../../components/Jadwal";
 import Pengumuman from "../../../components/Pengumuman";
 import AbsenQR from "../../../components/AbsenQR";
 import Izin from "../../../components/Izin";
+import KeuanganCatatan from "../../../components/KeuanganCatatan";
 import Kas from "../../../components/Kas";
 import Notifikasi from "../../../components/Notifikasi";
 import Statistik from "../../../components/Statistik";
@@ -166,7 +167,12 @@ export default function Fitur({ params }) {
   else if (nama === "jadwal") isi = <Jadwal admin={boleh(role, "jadwal")} />;
   else if (nama === "pengumuman") isi = <Pengumuman admin={boleh(role, "pengumuman")} nama={namaUser} user={user} />;
   else if (nama === "izin") isi = <Izin user={user} admin={boleh(role, "izin")} />;
-  else if (nama === "kas") isi = <Kas user={user} admin={boleh(role, "kas")} />;
+  else if (nama === "kas") isi = boleh(role, "kas") ? (
+    <>
+      <Kas user={user} admin={true} />
+      <KeuanganCatatan kasBulan={new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7)} />
+    </>
+  ) : <Kas user={user} admin={false} />;
   else if (nama === "statistik") isi = <Statistik user={user} />;
   else if (nama === "checklist") isi = <Checklist user={user} admin={admin} />;
   else if (nama === "peringkat") isi = <Peringkat admin={admin} />;
