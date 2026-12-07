@@ -32,6 +32,29 @@ function Grafik({ data }) {
   );
 }
 
+
+// Peta kehadiran 12 minggu terakhir: satu kotak per hari.
+function Heatmap({ rows, hari }) {
+  const status = new Map(rows.map((r) => [r.tanggal, r.status]));
+  const hariList = Array.from({ length: 84 }, (_, i) => tambahHari(hari, i - 83));
+  return (
+    <div>
+      <div className="heatmap">
+        {hariList.map((t) => {
+          const st = status.get(t);
+          const kelas = st === "Hadir" ? "hm-hadir" : st === "Telat" ? "hm-telat" : "";
+          return <div key={t} title={t} className={"hm-cell " + kelas} />;
+        })}
+      </div>
+      <div className="hm-legenda">
+        <span><i className="hm-cell hm-hadir" /> Hadir</span>
+        <span><i className="hm-cell hm-telat" /> Telat</span>
+        <span><i className="hm-cell" /> Tidak absen</span>
+      </div>
+    </div>
+  );
+}
+
 // Statistik dan lencana untuk satu anggota (dihitung dari catatan absen sendiri).
 export default function Statistik({ user }) {
   const { tr } = useBahasa();
@@ -101,11 +124,11 @@ export default function Statistik({ user }) {
 
       <div className="fitur-card" style={{ marginTop: 14 }}>
         <div className="row2">
-          {[["hari", "Harian"], ["minggu", "Mingguan"], ["bulan", "Bulanan"]].map(([k, t]) => (
+          {[["hari", "Harian"], ["minggu", "Mingguan"], ["bulan", "Bulanan"], ["peta", "Peta"]].map(([k, t]) => (
             <button key={k} className={mode === k ? "btn btn-primary" : "btn btn-ghost"} onClick={() => setMode(k)}>{t}</button>
           ))}
         </div>
-        <div style={{ marginTop: 14 }}><Grafik data={data} /></div>
+        <div style={{ marginTop: 14 }}>{mode === "peta" ? <Heatmap rows={rows} hari={hari} /> : <Grafik data={data} />}</div>
       </div>
 
       <div className="fitur-card" style={{ marginTop: 14 }}>
