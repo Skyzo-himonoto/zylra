@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { tanggalWIB } from "../lib/waktu";
 import KnotLoader from "./KnotLoader";
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
 // Tambah n hari ke tanggal "YYYY-MM-DD"
 function tambahHari(ymd, n) {
@@ -12,23 +13,16 @@ function tambahHari(ymd, n) {
 }
 
 function Grafik({ data }) {
-  const { tr } = useBahasa();
-  const max = Math.max(1, ...data.map((d) => d.v));
-  const lebar = 320 / data.length;
   return (
-    <svg viewBox="0 0 320 180" width="100%" role="img" aria-label="Grafik kehadiran">
-      {data.map((d, i) => {
-        const h = (d.v / max) * 120;
-        const x = i * lebar + 4;
-        return (
-          <g key={i}>
-            <rect x={x} y={140 - h} width={lebar - 8} height={Math.max(h, 2)} rx="4" fill="#34d399" opacity={d.v ? 1 : 0.25} />
-            {d.v ? <text x={x + (lebar - 8) / 2} y={134 - h} fontSize="10" textAnchor="middle" fill="currentColor">{d.v}</text> : null}
-            <text x={x + (lebar - 8) / 2} y="164" fontSize="9" textAnchor="middle" fill="currentColor" opacity="0.7">{d.l}</text>
-          </g>
-        );
-      })}
-    </svg>
+    <ResponsiveContainer width="100%" height={200}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.25} />
+        <XAxis dataKey="l" tick={{ fontSize: 11 }} />
+        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+        <Tooltip formatter={(v) => [v, "Hadir"]} />
+        <Bar dataKey="v" fill="#34d399" radius={[6, 6, 0, 0]} />
+      </BarChart>
+    </ResponsiveContainer>
   );
 }
 

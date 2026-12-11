@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { supabase } from "../lib/supabase";
 import { tanggalWIB } from "../lib/waktu";
 import Icon from "./Icon";
+import PilihLokasi from "./PilihLokasi";
 
 // Admin: membuat sesi absen dan menampilkan QR yang berganti otomatis.
 export default function AdminSesi() {
@@ -80,6 +81,7 @@ export default function AdminSesi() {
           <label className="field"><span>Lat sekolah</span><input value={form.lat} onChange={(e) => setForm({ ...form, lat: e.target.value })} placeholder="-6.2" /></label>
           <label className="field"><span>Lng sekolah</span><input value={form.lng} onChange={(e) => setForm({ ...form, lng: e.target.value })} placeholder="106.8" /></label>
         </div>
+        <PilihLokasi lat={form.lat} lng={form.lng} onPilih={(a1, b1) => setForm((f) => ({ ...f, lat: a1.toFixed(6), lng: b1.toFixed(6) }))} />
         <div className="row2">
           <button type="button" className="btn btn-ghost" onClick={pakaiLokasi}><Icon name="spark" size={16} /> Pakai lokasi saya</button>
           <label className="field"><span>{tr("Radius (m)")}</span><input type="number" min="20" max="500" value={form.radius} onChange={(e) => setForm({ ...form, radius: e.target.value })} /></label>

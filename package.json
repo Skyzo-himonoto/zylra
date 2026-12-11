@@ -13,6 +13,8 @@
     "react-dom": "18.3.1",
     "@supabase/supabase-js": "2.45.4",
     "qrcode": "1.5.4",
-    "web-push": "3.6.7"
+    "web-push": "3.6.7",
+    "recharts": "2.12.7",
+    "leaflet": "1.9.4"
   }
 }
