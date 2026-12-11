@@ -1,4 +1,5 @@
 import "./globals.css";
+import MusikProvider from "../components/MusikProvider";
 
 export const metadata = {
   title: "Zylra: Absen Eskul",
@@ -12,7 +13,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="id" data-tema="terang">
-      <body>{children}</body>
+      <body><MusikProvider>{children}</MusikProvider></body>
     </html>
   );
 }

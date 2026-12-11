@@ -15,6 +15,7 @@ import AbsenQR from "../../../components/AbsenQR";
 import Izin from "../../../components/Izin";
 import KeuanganCatatan from "../../../components/KeuanganCatatan";
 import Tunggakan from "../../../components/Tunggakan";
+import MusikPage from "../../../components/MusikPage";
 import Kas from "../../../components/Kas";
 import Notifikasi from "../../../components/Notifikasi";
 import Statistik from "../../../components/Statistik";
@@ -179,6 +180,7 @@ export default function Fitur({ params }) {
   else if (nama === "checklist") isi = <Checklist user={user} admin={admin} />;
   else if (nama === "peringkat") isi = <Peringkat admin={admin} />;
   else if (nama === "galeri") isi = <Galeri user={user} admin={admin} />;
+  else if (nama === "musik") isi = <MusikPage />;
   else if (nama === "chat") isi = <DalamPengembangan judul={tr("Chat")} />;
   else if (nama === "riwayat") isi = boleh(role, "riwayat") ? <Riwayat /> : <div className="fitur-card"><h2>{tr("Tidak ada akses")}</h2><p>{tr("Riwayat tindakan hanya untuk pengurus.")}</p></div>;
   else if (nama === "anggota") isi = admin ? <AdminAnggota user={user} /> : <div className="fitur-card"><h2>{tr("Tidak ada akses")}</h2><p>{tr("Hanya untuk admin.")}</p></div>;
