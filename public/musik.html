@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Zylra Music</title>
+<style>
+  :root {
+    --bg: #0b0716;
+    --card: #15102a;
+    --card2: #1e1638;
+    --line: #2d2450;
+    --ink: #f4f1ff;
+    --muted: #9d93c4;
+    --ungu: #a78bfa;
+    --ungu2: #c084fc;
+    --hijau: #34d399;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
+  header { padding: 22px 18px 6px; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: .2px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+  .tabs { display: flex; gap: 8px; padding: 12px 18px; position: sticky; top: 0; background: var(--bg); z-index: 5; }
+  .tab {
+    flex: 1; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    padding: 11px 10px; border-radius: 14px; font: inherit; font-weight: 600; cursor: pointer;
+    transition: all .25s ease;
+  }
+  .tab.aktif { background: linear-gradient(135deg, var(--ungu), var(--ungu2)); color: #fff; border-color: transparent; }
+
+  main { padding: 0 18px 40px; }
+  .tampil { display: none; animation: naik .35s ease both; }
+  .tampil.aktif { display: block; }
+  @keyframes naik { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .kartu {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .eyebrow { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--ungu); font-weight: 700; }
+  .judul { margin: 6px 0 12px; font-size: 18px; }
+
+  .cari { display: flex; gap: 8px; }
+  .cari input {
+    flex: 1; min-width: 0; background: var(--card2); border: 1px solid var(--line); color: var(--ink);
+    border-radius: 12px; padding: 12px 14px; font: inherit; outline: none;
+  }
+  .cari input:focus { border-color: var(--ungu); }
+  .cari button {
+    background: linear-gradient(135deg, var(--ungu), var(--ungu2)); color: #fff; border: 0;
+    border-radius: 12px; padding: 0 16px; font: inherit; font-weight: 700; cursor: pointer;
+  }
+
+  .daftar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    display: flex; gap: 12px; align-items: center; background: var(--card2);
+    border: 1px solid var(--line); border-radius: 14px; padding: 10px; cursor: pointer;
+    transition: transform .2s ease, border-color .2s ease;
+  }
+  .item:active { transform: scale(.985); }
+  .item:hover { border-color: var(--ungu); }
+  .item img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--card); flex-shrink: 0; }
+  .item .info { min-width: 0; flex: 1; }
+  .item b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .item .aksi { color: var(--ungu2); font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: var(--card); }
+
+  .lagu-gw { display: flex; gap: 14px; align-items: center; }
+  .lagu-gw img { width: 96px; height: 96px; border-radius: 16px; object-fit: cover; box-shadow: 0 10px 30px rgba(168,139,250,.25); flex-shrink: 0; }
+  .lagu-gw h3 { margin: 0; font-size: 17px; }
+  .lagu-gw p { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .lagu-gw audio { width: 100%; margin-top: 14px; border-radius: 12px; color-scheme: dark; }
+
+  .player-yt { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 14px; background: #000; margin-bottom: 14px; }
+  .kosong { color: var(--muted); text-align: center; padding: 22px 8px; font-size: 14px; }
+  .pesan { color: #fca5a5; font-size: 13px; margin-top: 10px; }
+  .muat { color: var(--muted); font-size: 13px; padding: 10px 0; }
+  .catatan { color: var(--muted); font-size: 11.5px; line-height: 1.5; margin-top: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Zylra Music</h1>
+  <p>Cari dan putar musik dari YouTube Music atau Audius.</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab aktif" data-tab="yt">YouTube Music</button>
+  <button class="tab" data-tab="audius">Audius</button>
+</nav>
+
+<main>
+  <!-- ===== TAB 1: YOUTUBE MUSIC ===== -->
+  <section id="tab-yt" class="tampil aktif">
+    <div class="kartu">
+      <div class="eyebrow">YouTube Music</div>
+      <div class="judul">Cari lagu</div>
+      <form class="cari" id="form-yt">
+        <input id="q-yt" placeholder="Judul atau artis" maxlength="80" />
+        <button type="submit">Cari</button>
+      </form>
+    </div>
+
+    <div id="player-yt-wrap"></div>
+
+    <div class="kartu">
+      <div class="eyebrow" id="label-yt">Trending</div>
+      <ul class="daftar" id="hasil-yt"><li class="muat">Memuat…</li></ul>
+      <div class="pesan" id="pesan-yt"></div>
+    </div>
+  </section>
+
+  <!-- ===== TAB 2: AUDIUS ===== -->
+  <section id="tab-audius" class="tampil">
+    <div class="kartu">
+      <div class="eyebrow">Lagu Gw</div>
+      <div class="lagu-gw" id="lagu-gw"><div class="muat">Memuat lagu Zylra…</div></div>
+    </div>
+
+    <div class="kartu">
+      <div class="eyebrow">Cari di Audius</div>
+      <form class="cari" id="form-audius" style="margin-top:10px">
+        <input id="q-audius" placeholder="Judul atau artis" maxlength="80" />
+        <button type="submit">Cari</button>
+      </form>
+    </div>
+
+    <div class="kartu">
+      <div class="eyebrow" id="label-audius">Trending lofi</div>
+      <ul class="daftar" id="hasil-audius"><li class="muat">Memuat…</li></ul>
+      <div class="pesan" id="pesan-audius"></div>
+    </div>
+    <p class="catatan">Musik dari Audius. Lagu di sini adalah milik pengunggahnya, dan tetap mengikuti lisensi masing-masing.</p>
+  </section>
+</main>
+
+<script>
+// ===== KONFIGURASI =====
+// YouTube: lewat route server (kunci YOUTUBE_API_KEY tetap di Vercel, tidak ada di file ini).
+const YT_API = "/api/youtube";
+// Audius: tidak pakai token/API key, cukup app_name.
+const AUDIUS = "https://api.audius.co/v1";
+const APP = "app_name=zylra";
+const LAGU_GW_ID = "1691726205";           // Zylra Pagi (@cszylra)
+
+// ===== UTIL =====
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ===== TAB =====
+document.querySelectorAll(".tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("aktif", b === btn));
+    document.querySelectorAll(".tampil").forEach((s) => s.classList.remove("aktif"));
+    $("tab-" + btn.dataset.tab).classList.add("aktif");
+  });
+});
+
+// ===== YOUTUBE MUSIC =====
+function playerYT(id) {
+  $("player-yt-wrap").innerHTML =
+    `<iframe class="player-yt" src="https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function tampilYT(items) {
+  const ul = $("hasil-yt");
+  if (!items.length) { ul.innerHTML = `<li class="kosong">Tidak ada hasil.</li>`; return; }
+  ul.innerHTML = items.map((v) => `
+    <li class="item" data-id="${esc(v.id)}">
+      <img src="${esc(v.thumb)}" alt="" loading="lazy" />
+      <div class="info"><b>${esc(v.title)}</b><span>${esc(v.channel)}</span></div>
+      <div class="aksi">Putar</div>
+    </li>`).join("");
+  ul.querySelectorAll(".item").forEach((li) => li.addEventListener("click", () => playerYT(li.dataset.id)));
+}
+
+async function muatYT(q) {
+  $("pesan-yt").textContent = "";
+  $("hasil-yt").innerHTML = `<li class="muat">Memuat…</li>`;
+  $("label-yt").textContent = q ? "Hasil pencarian" : "Trending";
+  try {
+    const r = await fetch(q ? `${YT_API}?q=${encodeURIComponent(q)}` : YT_API);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Gagal memuat YouTube Music.");
+    tampilYT(j.items || []);
+  } catch (e) {
+    $("hasil-yt").innerHTML = "";
+    $("pesan-yt").textContent = e.message;
+  }
+}
+
+$("form-yt").addEventListener("submit", (e) => { e.preventDefault(); muatYT($("q-yt").value.trim()); });
+
+// ===== AUDIUS =====
+const artwork = (t) => t?.artwork?.["1000x1000"] || t?.artwork?.["480x480"] || t?.artwork?.["150x150"] || "";
+const streamUrl = (t) => t?.stream_url || `${AUDIUS}/tracks/${t.id}/stream?${APP}`;
+
+async function ambilAudius(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Audius tidak bisa dihubungi (" + r.status + ").");
+  return r.json();
+}
+
+async function muatLaguGw() {
+  try {
+    const j = await ambilAudius(`${AUDIUS}/tracks/${LAGU_GW_ID}?${APP}`);
+    const t = j.data;
+    $("lagu-gw").innerHTML = `
+      <img src="${esc(artwork(t))}" alt="Sampul Zylra Pagi" />
+      <div style="min-width:0;flex:1">
+        <h3>${esc(t.title)}</h3>
+        <p>${esc(t.description || "Lagu latar orisinal untuk Zylra. Dibuat oleh Zylra.")}</p>
+      </div>
+    `;
+    $("lagu-gw").insertAdjacentHTML("afterend", `<audio controls preload="none" src="${esc(streamUrl(t))}" style="width:100%;margin-top:14px"></audio>`);
+  } catch (e) {
+    $("lagu-gw").innerHTML = `<div class="pesan">${esc(e.message)}</div>`;
+  }
+}
+
+function tampilAudius(tracks) {
+  const ul = $("hasil-audius");
+  if (!tracks.length) { ul.innerHTML = `<li class="kosong">Tidak ada hasil.</li>`; return; }
+  ul.innerHTML = tracks.map((t) => `
+    <li class="item" data-id="${esc(t.id)}">
+      <img src="${esc(artwork(t))}" alt="" loading="lazy" />
+      <div class="info"><b>${esc(t.title)}</b><span>${esc(t.user?.name || "")}</span></div>
+      <div class="aksi">Putar</div>
+    </li>`).join("");
+  ul.querySelectorAll(".item").forEach((li) => li.addEventListener("click", () => {
+    const t = tracks.find((x) => String(x.id) === li.dataset.id);
+    if (t) putarAudius(t, li);
+  }));
+}
+
+// Pemutar Audius: audio controls di bawah item yang dipilih
+function putarAudius(t, li) {
+  document.querySelectorAll(".audius-audio").forEach((a) => a.remove());
+  const box = document.createElement("div");
+  box.className = "audius-audio";
+  box.style.cssText = "margin-top:8px";
+  box.innerHTML = `<audio controls autoplay src="${esc(streamUrl(t))}" style="width:100%;color-scheme:dark"></audio>`;
+  li.after(box);
+}
+
+async function muatTrendingAudius() {
+  $("pesan-audius").textContent = "";
+  $("hasil-audius").innerHTML = `<li class="muat">Memuat…</li>`;
+  $("label-audius").textContent = "Trending lofi";
+  try {
+    const j = await ambilAudius(`${AUDIUS}/tracks/trending?genre=lofi&limit=20&${APP}`);
+    tampilAudius(j.data || []);
+  } catch (e) {
+    $("hasil-audius").innerHTML = "";
+    $("pesan-audius").textContent = e.message;
+  }
+}
+
+async function cariAudius(q) {
+  $("pesan-audius").textContent = "";
+  $("hasil-audius").innerHTML = `<li class="muat">Memuat…</li>`;
+  $("label-audius").textContent = "Hasil pencarian";
+  try {
+    const j = await ambilAudius(`${AUDIUS}/tracks/search?query=${encodeURIComponent(q)}&${APP}`);
+    tampilAudius(j.data || []);
+  } catch (e) {
+    $("hasil-audius").innerHTML = "";
+    $("pesan-audius").textContent = e.message;
+  }
+}
+
+$("form-audius").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("q-audius").value.trim();
+  q ? cariAudius(q) : muatTrendingAudius();
+});
+
+// ===== START =====
+muatYT("");
+muatLaguGw();
+muatTrendingAudius();
+</script>
+</body>
+</html>
