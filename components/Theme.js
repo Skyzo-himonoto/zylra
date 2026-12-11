@@ -9,8 +9,8 @@ function terapkan(t) {
   const el = document.documentElement;
   el.classList.add("tema-ganti");
   el.dataset.tema = t;
-  void el.offsetHeight; // paksa browser menerapkan warna baru sekarang
-  setTimeout(() => el.classList.remove("tema-ganti"), 60);
+  clearTimeout(window.__temaTimer);
+  window.__temaTimer = setTimeout(() => el.classList.remove("tema-ganti"), 450);
 }
 
 export function useTheme() {
