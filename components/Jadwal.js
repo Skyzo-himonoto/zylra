@@ -7,10 +7,12 @@ import { konfirmasiHapus } from "../lib/konfirmasi";
 import Icon from "./Icon";
 import KnotLoader from "./KnotLoader";
 import Cuaca from "./Cuaca";
+import KalenderJadwal from "./KalenderJadwal";
 import { tanggalWIB } from "../lib/waktu";
 
 // Jadwal: semua pengguna melihat; hanya admin menambah/hapus (dijaga RLS).
 export default function Jadwal({ admin }) {
+  const [kalender, setKalender] = useState(false);
   const { tr } = useBahasa();
   const [rows, setRows] = useState(null);
   const [form, setForm] = useState({ judul: "", tanggal: tanggalWIB(), jam: "15:00", tempat: "" });
@@ -47,6 +49,8 @@ export default function Jadwal({ admin }) {
       <div className="fitur-card">
         <div className="eyebrow">{tr("Kegiatan mendatang")}</div>
         <h2>{tr("Jadwal")}</h2>
+        <button className="btn btn-ghost" style={{ marginBottom: 12 }} onClick={() => setKalender(!kalender)}>{kalender ? "Sembunyikan kalender" : "Tampilkan kalender"}</button>
+        {kalender ? <KalenderJadwal rows={rows} /> : null}
         {akan.length === 0 ? (
           <div className="empty">{tr("Belum ada jadwal yang akan datang.")}</div>
         ) : (
