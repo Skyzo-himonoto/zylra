@@ -38,7 +38,7 @@ export default function MusikPage() {
       </div>
 
       <div className="fitur-card" style={{ marginTop: 14 }}>
-        {daftar.length === 0 ? <div className="empty">Tidak ada lagu ditemukan.</div> : (
+        {daftar.length === 0 ? <div className="empty">{q ? "Lagu itu belum ada di katalog musik Creative Commons. Coba judul atau artis lain." : "Tidak ada lagu ditemukan."}</div> : (
           <ul className="list list-cards">
             {daftar.map((t, i) => (
               <li key={t.id} onClick={() => m.mainkan(daftar, i)} style={{ cursor: "pointer" }}>

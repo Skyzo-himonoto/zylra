@@ -79,6 +79,19 @@ export default function MusikProvider({ children }) {
   );
 }
 
+const IKON = {
+  prev: <path d="M6 6h2v12H6zM9.5 12L18 6v12z" />,
+  play: <path d="M8 5v14l11-7z" />,
+  pause: <path d="M6 5h4v14H6zM14 5h4v14h-4z" />,
+  next: <path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z" />,
+  close: <path d="M18.3 5.7L12 12l6.3 6.3-1.4 1.4L12 13.4l-6.3 6.3-1.4-1.4L10.6 12 4.3 5.7 5.7 4.3 12 10.6l6.3-6.3z" />,
+};
+function Ikon({ n }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{IKON[n]}</svg>
+  );
+}
+
 // Kotak pemutar kecil di bawah layar. Memudar saat tidak disentuh, muncul lagi saat disentuh.
 function MiniPlayer() {
   const m = useMusik();
@@ -114,10 +127,10 @@ function MiniPlayer() {
         <div className="mini-bar" onClick={seek}><i style={{ width: persen + "%" }} /></div>
       </div>
       <div className="mini-kontrol">
-        <button onClick={m.sebelumnya} aria-label="Sebelumnya">⏮</button>
-        <button onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"}>{m.main ? "⏸" : "▶"}</button>
-        <button onClick={m.berikutnya} aria-label="Berikutnya">⏭</button>
-        <button onClick={m.berhenti} aria-label="Tutup">×</button>
+        <button onClick={m.sebelumnya} aria-label="Sebelumnya"><Ikon n="prev" /></button>
+        <button onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"}><Ikon n={m.main ? "pause" : "play"} /></button>
+        <button onClick={m.berikutnya} aria-label="Berikutnya"><Ikon n="next" /></button>
+        <button onClick={m.berhenti} aria-label="Tutup"><Ikon n="close" /></button>
       </div>
     </div>
   );

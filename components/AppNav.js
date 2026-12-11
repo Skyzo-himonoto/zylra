@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
@@ -87,10 +88,10 @@ export default function AppNav() {
             <Icon name="menu" size={20} />
             {baru > 0 ? <span className="badge-baru">{baru > 9 ? "9+" : baru}</span> : null}
           </button>
-          <a href="/home" className="brand">
+          <Link href="/home" className="brand">
             <span className="brand-mark"><Logo size={22} /></span>
             Zylra
-          </a>
+          </Link>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <BahasaToggle />
@@ -114,11 +115,11 @@ export default function AppNav() {
         <ul className="drawer-list">
           {[...MENU, ...MENU_ADMIN.filter((m) => boleh(role, m.fitur))].map((m) => (
             <li key={m.href}>
-              <a href={m.href} className={`drawer-item ${pathname === m.href ? "on" : ""}`}>
+              <Link href={m.href} className={`drawer-item ${pathname === m.href ? "on" : ""}`}>
                 <Icon name={m.ic} size={20} />
                 <span>{tr(m.t)}</span>
                 {m.wip ? <small className="tag-wip">{tr("Dalam pengembangan")}</small> : null}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
@@ -126,10 +127,10 @@ export default function AppNav() {
         <div className="drawer-sec">{tr("Pengaturan")}</div>
         <ul className="drawer-list">
           <li>
-            <a href="/fitur/akun" className="drawer-item">
+            <Link href="/fitur/akun" className="drawer-item">
               <Icon name="settings" size={20} />
               <span>{tr("Profil & keamanan")}</span>
-            </a>
+            </Link>
           </li>
           <li>
             <button type="button" className="drawer-item drawer-tema" onClick={ganti}>

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../lib/supabase";
@@ -58,18 +59,18 @@ export default function Home() {
           <p>{tr("Pilih fitur yang ingin kamu buka.")}</p>
           <span className="badge-peran">{tr(role === "admin" ? "Masuk sebagai Admin" : "Masuk sebagai Anggota")}</span>
           {role === "admin" ? (
-            <a href="/admin/sesi" className="card" style={{ marginTop: 14 }}>
+            <Link href="/admin/sesi" className="card" style={{ marginTop: 14 }}>
               <div className="ic"><Icon name="settings" size={22} /></div>
               <h3>Panel sesi absen</h3>
               <p>{tr("Buat sesi dan tampilkan QR untuk anggota")}</p>
-            </a>
+            </Link>
           ) : null}
           {role === "admin" ? (
-            <a href="/fitur/riwayat" className="card" style={{ marginTop: 14 }}>
+            <Link href="/fitur/riwayat" className="card" style={{ marginTop: 14 }}>
               <div className="ic"><Icon name="list" size={22} /></div>
               <h3>Riwayat tindakan</h3>
               <p>{tr("Lihat siapa mengubah apa")}</p>
-            </a>
+            </Link>
           ) : null}
         </section>
         <HitungMundur />
@@ -77,11 +78,11 @@ export default function Home() {
           <h3>{tr("Fitur")}</h3>
           <div className="grid">
             {MENU.map((m) => (
-              <a key={m.id} href={`/fitur/${m.id}`} className="card">
+              <Link key={m.id} href={`/fitur/${m.id}`} className="card">
                 <div className="ic"><Icon name={m.ic} size={22} /></div>
                 <h3>{tr(m.t)}</h3>
                 <p>{tr(m.d)}</p>
-              </a>
+              </Link>
             ))}
           </div>
         </section>

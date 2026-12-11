@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
 import KnotLoader from "../../../components/KnotLoader";
@@ -21,7 +22,7 @@ export default function Halaman() {
     <>
       <AppNav />
       <main className="fitur-page">
-        <a href="/home" className="back"><Icon name="arrowL" size={18} /> Kembali</a>
+        <Link href="/home" className="back"><Icon name="arrowL" size={18} /> Kembali</Link>
         {status === "admin" ? <AdminSesi /> : (
           <div className="fitur-card"><h2>Tidak ada akses</h2><p>Halaman ini hanya untuk admin.</p></div>
         )}

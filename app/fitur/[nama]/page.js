@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useBahasa } from "../../../lib/bahasa";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -154,7 +155,7 @@ export default function Fitur({ params }) {
         <div className="eyebrow">{tr("Admin")}</div>
         <h3 className="card-title">{tr("Kelola sesi absen")}</h3>
         <p>Buat sesi dan tampilkan QR di panel khusus admin.</p>
-        <a className="btn btn-primary btn-block" href="/admin/sesi">{tr("Buka panel sesi & QR")}</a>
+        <Link className="btn btn-primary btn-block" href="/admin/sesi">{tr("Buka panel sesi & QR")}</Link>
       </div>
       <AbsenQR />
     </>
@@ -201,7 +202,7 @@ export default function Fitur({ params }) {
     <>
       <AppNav />
       <main className="fitur-page">
-        <a href="/home" className="back"><Icon name="arrowL" size={18} /> {tr("Kembali")}</a>
+        <Link href="/home" className="back"><Icon name="arrowL" size={18} /> {tr("Kembali")}</Link>
         {isi}
       </main>
     </>
