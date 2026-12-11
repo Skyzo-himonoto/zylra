@@ -14,6 +14,7 @@ import Pengumuman from "../../../components/Pengumuman";
 import AbsenQR from "../../../components/AbsenQR";
 import Izin from "../../../components/Izin";
 import KeuanganCatatan from "../../../components/KeuanganCatatan";
+import Tunggakan from "../../../components/Tunggakan";
 import Kas from "../../../components/Kas";
 import Notifikasi from "../../../components/Notifikasi";
 import Statistik from "../../../components/Statistik";
@@ -170,6 +171,7 @@ export default function Fitur({ params }) {
   else if (nama === "kas") isi = boleh(role, "kas") ? (
     <>
       <Kas user={user} admin={true} />
+      <Tunggakan />
       <KeuanganCatatan kasBulan={new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 7)} />
     </>
   ) : <Kas user={user} admin={false} />;
