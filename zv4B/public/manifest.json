@@ -1,0 +1,14 @@
+{
+  "name": "Zylra: Absen Eskul",
+  "short_name": "Zylra",
+  "description": "Absensi dan kegiatan eskul dalam satu aplikasi.",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#0f3d5e",
+  "lang": "id",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
