@@ -36,9 +36,22 @@ function jarakEdit(a, b) {
   return d[m][n];
 }
 // Kata cocok, termasuk salah ketik 1 huruf (deny ~ denny)
+function subSekuens(pendek, panjang) {
+  let i = 0;
+  for (const c of panjang) if (c === pendek[i]) i++;
+  return i === pendek.length;
+}
 function kataCocok(tok, daftarKata) {
   if (daftarKata.includes(tok)) return true;
-  if (tok.length >= 4) return daftarKata.some((k) => k.length >= 4 && jarakEdit(tok, k) <= 1);
+  // Salah ketik: toleransi 1 huruf (4-6 huruf) atau 2 huruf (7+ huruf)
+  if (tok.length >= 4) {
+    const batas = tok.length >= 7 ? 2 : 1;
+    if (daftarKata.some((k) => k.length >= 4 && jarakEdit(tok, k) <= batas)) return true;
+  }
+  // Singkatan: huruf depan sama dan hurufnya berurutan di nama (dny -> denny)
+  if (tok.length >= 2) {
+    return daftarKata.some((k) => k.length > tok.length && k[0] === tok[0] && subSekuens(tok, k));
+  }
   return false;
 }
 
@@ -50,18 +63,22 @@ function skor(item, kueri) {
   const toks = kq.split(" ").filter(Boolean);
   const kataJudul = judul.split(" ");
   const kataArtis = artis.split(" ");
+  const kataSemua = [...kataJudul, ...kataArtis];
 
-  const cocok = toks.filter((t) => kataCocok(t, [...kataJudul, ...kataArtis])).length;
+  const cocok = toks.filter((t) => kataCocok(t, kataSemua)).length;
   if (cocok === 0) return 0;
 
   let s = 0;
-  if (judul === kq) s += 100;
-  else if (judul.startsWith(kq)) s += 70;
-  else if (judul.includes(kq)) s += 40;
-  if (toks.some((t) => kataCocok(t, kataArtis))) s += 30;
-  if (`${judul} ${artis}`.includes(kq)) s += 50;
-  s += Math.round((cocok / toks.length) * 40);
-  s += Math.min(50, (item.plays || 0) / 1000); // popularitas (Audius)
+  // Judul paling penting: "about you" harus lebih tinggi dari lagu yang cuma mengandung kata "about"
+  if (judul === kq) s += 120;
+  else if (judul.startsWith(kq)) s += 90;
+  else if (judul.includes(kq)) s += 50;
+  // Nama artis (termasuk singkatan / salah ketik)
+  if (toks.some((t) => kataCocok(t, kataArtis))) s += 40;
+  // Semua kata tercakup
+  s += (cocok / toks.length) * 40;
+  // Popularitas hanya penentu kecil
+  s += Math.min(10, (item.plays || 0) / 10000);
 
   // Versi cover/remix diturunkan kalau tidak dicari
   KATA_VERSI.forEach((v) => {

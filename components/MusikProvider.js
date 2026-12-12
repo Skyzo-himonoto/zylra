@@ -57,6 +57,10 @@ const JALUR = {
   heart: "M12 21s-7.5-4.6-9.6-9C.9 8.6 2.6 5 6.2 5c2.1 0 3.4 1.2 4.1 2.2C11 6.2 12.3 5 14.4 5c3.6 0 5.3 3.6 3.8 7C19.5 16.4 12 21 12 21z",
   shuffle: "M4 7h3l8 10h4M4 17h3l2-2.5M14.5 9.5L16 7h4M17 4l3 3-3 3M17 14l3 3-3 3",
   repeat: "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z",
+  volume: "M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z",
+  dots: "M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  lyrics: "M4 5h16v11H8l-4 4V5z",
+  queue: "M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm13-7l4 3-4 3z",
 };
 export function Ikon({ n, size = 20 }) {
   return (
@@ -239,6 +243,10 @@ export default function MusikProvider({ children }) {
       let d = e.data;
       if (typeof d === "string") { try { d = JSON.parse(d); } catch (err) { return; } }
       if (d && d.event === "onError") tanganiYTRef.current();
+      if (d && d.event === "infoDelivery" && d.info) {
+        if (typeof d.info.currentTime === "number") setPosisi(d.info.currentTime);
+        if (typeof d.info.duration === "number" && d.info.duration > 0) setDurasi(d.info.duration);
+      }
     }
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
@@ -309,7 +317,12 @@ export default function MusikProvider({ children }) {
   }
 
   function seek(detik) {
-    if (!trackRef.current || trackRef.current.src === "yt") return;
+    if (!trackRef.current) return;
+    if (trackRef.current.src === "yt") {
+      frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [detik, true] }), "*");
+      setPosisi(detik);
+      return;
+    }
     audio.current.currentTime = detik;
     setPosisi(detik);
   }
@@ -336,6 +349,7 @@ export default function MusikProvider({ children }) {
     track, main, posisi, durasi, full, shuffle, repeat, suka, riwayat, blokir,
     putar, toggle, next, prev, seek, berhenti, toggleShuffle, cycleRepeat,
     sudahSuka, toggleSuka,
+    antrian: queueRef.current, indeks: idxRef.current,
     bukaFull: () => setFull(true), tutupFull: () => setFull(false),
   };
 
@@ -387,62 +401,89 @@ function MiniPlayer() {
   );
 }
 
-// ===== Full player =====
+// ===== Full player (gaya referensi: cover, toggle Audio/Video, progress jalan) =====
 function FullPlayer() {
   const m = useMusik();
   const t = m.track;
   const yt = t.src === "yt";
   const suka = m.sudahSuka(t);
+  const [geser, setGeser] = useState(null);
+  const pos = geser ?? m.posisi;
+  const sisa = Math.max(0, (m.durasi || 0) - pos);
+  const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
+  const info = (fn) => () => toast("Segera hadir di langkah berikutnya");
+
   return (
-    <div className="mus-full">
-      <div className="mus-full-bg" style={{ backgroundImage: t.sampul ? `url("${t.sampul}")` : "none" }} />
-      <div className="mus-full-isi">
-        <div className="mus-full-atas">
-          <button onClick={m.tutupFull} aria-label="Tutup"><Ikon n="down" size={28} /></button>
-          <span>Sedang diputar</span>
-          <span style={{ width: 28 }} />
-        </div>
-
-        {yt ? <div className="mus-full-yt-tempat" /> : (
-          t.sampul ? <img className="mus-full-cover" src={t.sampul} alt="" /> : <div className="mus-full-cover kosong" />
-        )}
-
-        <div className="mus-full-info">
-          <b>{t.nama}</b>
-          <span>{t.artis}{yt ? " · Video" : ""}</span>
-        </div>
-
-        <div className="mus-full-progres">
-          <input
-            type="range" min="0" max={m.durasi || 0} step="1" value={Math.floor(m.posisi)}
-            disabled={yt || !m.durasi}
-            onChange={(e) => m.seek(Number(e.target.value))}
-            aria-label="Posisi lagu"
-          />
-          <div className="mus-full-waktu">
-            <span>{fmtDur(m.posisi)}</span>
-            <span>{yt ? "Video" : fmtDur(m.durasi)}</span>
-          </div>
-        </div>
-
-        <div className="mus-full-kontrol">
-          <button onClick={m.toggleShuffle} className={m.shuffle ? "aktif" : ""} aria-label="Acak"><Ikon n="shuffle" size={22} /></button>
-          <button onClick={m.prev} aria-label="Sebelumnya"><Ikon n="prev" size={32} /></button>
-          <button onClick={m.toggle} className="besar" aria-label={m.main ? "Jeda" : "Putar"}><Ikon n={m.main ? "pause" : "play"} size={34} /></button>
-          <button onClick={m.next} aria-label="Berikutnya"><Ikon n="next" size={32} /></button>
-          <button onClick={m.cycleRepeat} className={m.repeat !== "off" ? "aktif" : ""} aria-label="Ulangi">
-            <Ikon n="repeat" size={22} />
-            {m.repeat === "one" ? <i className="mus-satu">1</i> : null}
-          </button>
-        </div>
-
-        <div className="mus-full-bawah">
-          <button onClick={() => m.toggleSuka(t)} className={suka ? "aktif" : ""}>
-            <Ikon n="heart" size={22} /> {suka ? "Disukai" : "Suka"}
-          </button>
-          <button onClick={m.berhenti}>Hentikan</button>
+    <div className="fp">
+      <div className="fp-atas">
+        <button onClick={m.tutupFull} aria-label="Tutup"><Ikon n="down" size={28} /></button>
+        <div className="fp-atas-teks"><small>Lagu sekarang</small><b>Zylra Music</b></div>
+        <div className="fp-atas-kanan">
+          <button onClick={info()} aria-label="Volume"><Ikon n="volume" size={20} /></button>
+          <button onClick={info()} aria-label="Lainnya"><Ikon n="dots" size={20} /></button>
         </div>
       </div>
+
+      {yt ? (
+        <div className="fp-video-tempat" />
+      ) : (
+        <div className="fp-cover-wrap">
+          {t.sampul ? <img className="fp-cover" src={t.sampul} alt="" /> : <div className="fp-cover kosong" />}
+        </div>
+      )}
+
+      <div className="fp-toggle">
+        <button className={!yt ? "aktif" : ""} disabled={yt} onClick={() => {}}>Audio</button>
+        <button className={yt ? "aktif" : ""} disabled={!yt} onClick={() => {}}>Video</button>
+      </div>
+
+      <div className="fp-judul">
+        <div className="fp-judul-teks">
+          <b>{t.nama}</b>
+          <span>{t.artis}</span>
+        </div>
+        <button className={"fp-love" + (suka ? " aktif" : "")} onClick={() => m.toggleSuka(t)} aria-label="Suka">
+          <Ikon n="heart" size={24} />
+        </button>
+      </div>
+      <div className="fp-lirik-baris">Lirik belum tersedia</div>
+
+      <div className="fp-progres">
+        <input
+          type="range" min="0" max={m.durasi || 0} step="1" value={Math.floor(pos)}
+          disabled={!m.durasi}
+          onChange={(e) => setGeser(Number(e.target.value))}
+          onPointerUp={(e) => { if (geser !== null) { m.seek(geser); setGeser(null); } }}
+          onTouchEnd={() => { if (geser !== null) { m.seek(geser); setGeser(null); } }}
+          aria-label="Posisi lagu"
+          style={{ "--p": (m.durasi ? (pos / m.durasi) * 100 : 0) + "%" }}
+        />
+        <div className="fp-waktu">
+          <span>{fmtDur(pos)}</span>
+          <span className="fp-kualitas">{yt ? "YouTube · Video" : "Audius · Stream"}</span>
+          <span>-{fmtDur(sisa)}</span>
+        </div>
+      </div>
+
+      <div className="fp-kontrol">
+        <button onClick={info()} aria-label="Lirik"><Ikon n="lyrics" size={22} /></button>
+        <div className="fp-tengah">
+          <button onClick={m.prev} aria-label="Sebelumnya"><Ikon n="prev" size={30} /></button>
+          <button className="fp-play" onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"}><Ikon n={m.main ? "pause" : "play"} size={32} /></button>
+          <button onClick={m.next} aria-label="Berikutnya"><Ikon n="next" size={30} /></button>
+        </div>
+        <button onClick={info()} aria-label="Antrean"><Ikon n="queue" size={22} /></button>
+      </div>
+
+      <button className="fp-berikut" onClick={info()}>
+        {berikut?.sampul ? <img src={berikut.sampul} alt="" /> : <div className="fp-berikut-kosong" />}
+        <div className="fp-berikut-teks">
+          <small>Setelah ini</small>
+          <b>{berikut ? berikut.nama : "Tidak ada lagu berikutnya"}</b>
+        </div>
+        <span onClick={(e) => { e.stopPropagation(); m.toggleShuffle(); }} className={"fp-mini-ikon" + (m.shuffle ? " aktif" : "")} role="button" aria-label="Acak"><Ikon n="shuffle" size={20} /></span>
+        <span onClick={(e) => { e.stopPropagation(); m.cycleRepeat(); }} className={"fp-mini-ikon" + (m.repeat !== "off" ? " aktif" : "")} role="button" aria-label="Ulang"><Ikon n="repeat" size={20} />{m.repeat === "one" ? <i className="fp-satu">1</i> : null}</span>
+      </button>
     </div>
   );
 }
