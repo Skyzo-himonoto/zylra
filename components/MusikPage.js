@@ -20,6 +20,18 @@ async function ambil(url) {
   return r.json();
 }
 
+// Video YouTube dari API resmi (/api/search). Urutan server dipakai sebagai penentu tambahan.
+async function cariVideo(q) {
+  const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+  const j = await r.json().catch(() => null);
+  if (!r.ok) return { items: [], pesan: j?.message || "Video YouTube belum tersedia" };
+  const daftar = Array.isArray(j) ? j : [];
+  return {
+    items: daftar.map((v, i) => ({ ...normYT({ id: v.videoId, title: v.title, channel: v.artist, thumb: v.cover }), urut: i })),
+    pesan: "",
+  };
+}
+
 // ===== Pencarian relevan: skor kecocokan judul, artis, kata, popularitas =====
 const bersih = (s) =>
   String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -117,7 +129,7 @@ export default function MusikPage() {
           // Cari di Audius (limit 30; kalau hasil relevannya sedikit, ulangi dengan 100)
           const cariAud = async (limit) =>
             ((await ambil(`${H}/v1/tracks/search?query=${encodeURIComponent(q)}&limit=${limit}&${APP}`)).data || []).map(normAudius);
-          const [a, v] = await Promise.allSettled([cariAud(30), ambil(`/api/youtube?q=${encodeURIComponent(q)}`)]);
+          const [a, v] = await Promise.allSettled([cariAud(30), cariVideo(q)]);
           let audio = a.status === "fulfilled" ? a.value : [];
           const relevan = audio.filter((x) => skor(x, q) > 0).length;
           if (relevan < 5) {
@@ -127,10 +139,10 @@ export default function MusikPage() {
               audio = [...audio, ...lebih.filter((x) => !sudah.has(x.key))];
             } catch (e) {}
           }
-          let video = v.status === "fulfilled" && v.value.items ? v.value.items.map(normYT) : [];
+          let video = v.status === "fulfilled" ? v.value.items : [];
           if (chip === "lagu") video = [];
           hasil = [...audio, ...video]
-            .map((x) => ({ x, s: skor(x, q) }))
+            .map((x) => ({ x, s: skor(x, q) + (x.urut !== undefined ? (20 - x.urut) * 2 : 0) }))
             .filter((p) => p.s > 0)
             .sort((p1, p2) => p2.s - p1.s)
             .slice(0, 20)
