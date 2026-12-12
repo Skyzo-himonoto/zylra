@@ -3,5 +3,3 @@ node_modules
 .env.local
 *.zip
 zylra/
-__pycache__/
-__pycache__/

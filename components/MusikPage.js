@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+import { toast } from "../lib/toast";
 import { useMusik, normAudius, normYT, fmtDur, Ikon, H, APP, LAGU_ZYLRA } from "./MusikProvider";
 import KnotLoader from "./KnotLoader";
 
@@ -51,6 +53,43 @@ export default function MusikPage() {
   const [grup, setGrup] = useState(null);      // [{ judul, lagu }]
   const [bukaPl, setBukaPl] = useState(null);
   const [pesan, setPesan] = useState("");
+  const [impor, setImpor] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+  const [spotify, setSpotify] = useState([]);
+
+  async function muatSpotify() {
+    try {
+      const r = await fetch("/api/spotify/import", { cache: "no-store" });
+      const j = await r.json();
+      if (r.ok && Array.isArray(j)) setSpotify(j);
+    } catch (e) {}
+  }
+  useEffect(() => { muatSpotify(); }, []);
+
+  async function importPlaylist() {
+    const link = impor.trim();
+    if (!link) return toast("Tempel link playlist Spotify dulu");
+    setSibuk(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token || "";
+      const r = await fetch("/api/spotify/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ url: link }),
+        cache: "no-store",
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || "Import gagal, coba lagi");
+      toast(`Import berhasil, ${j.ditambahkan} lagu ditambahkan`);
+      setImpor("");
+      muatSpotify();
+    } catch (e) {
+      toast(e.message || "Import gagal");
+    } finally {
+      setSibuk(false);
+    }
+  }
 
   useEffect(() => {
     const t = setTimeout(() => setQ(input.trim()), 400);
@@ -137,6 +176,14 @@ export default function MusikPage() {
         .mus-play-overlay { display: none; }
         .mus-kanan { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
         .mus-relevan { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+        .mus-spot { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+        .mus-spot:last-child { border-bottom: 0; }
+        .mus-spot img, .mus-spot .mus-spot-kosong { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: var(--tint); }
+        .mus-spot-info { min-width: 0; flex: 1; }
+        .mus-spot-info b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mus-spot-info span { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mus-spot-link { flex-shrink: 0; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; }
+        .mus-impor-note { font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
         .mus-grup-judul { font-size: 12px; font-weight: 700; color: var(--muted); margin: 12px 0 4px; letter-spacing: .4px; }
         @media (max-width: 400px) {
           .mus-kartu { padding: 12px; }
@@ -174,6 +221,37 @@ export default function MusikPage() {
           </button>
         ))}
       </div>
+
+      {!q ? (
+        <section className="mus-kartu mus-impor">
+          <div className="mus-eyebrow">Import dari Spotify</div>
+          <p className="mus-impor-note">Hanya tampilan. Lagu tetap diputar di Spotify, bukan di Zylra. Playlist harus publik.</p>
+          <form className="mus-search mus-search-impor" onSubmit={(e) => { e.preventDefault(); importPlaylist(); }}>
+            <input
+              value={impor}
+              onChange={(e) => setImpor(e.target.value)}
+              placeholder="Tempel link playlist Spotify"
+              maxLength={300}
+              autoComplete="off"
+            />
+            <button type="submit" className="mus-cari" disabled={sibuk}>{sibuk ? "..." : "Import"}</button>
+          </form>
+          {spotify.length ? (
+            <div style={{ marginTop: 10 }}>
+              {spotify.map((t) => (
+                <div className="mus-spot" key={t.spotify_track_id}>
+                  {t.cover ? <img src={t.cover} alt="" loading="lazy" /> : <div className="mus-spot-kosong" />}
+                  <div className="mus-spot-info">
+                    <b>{t.judul}</b>
+                    <span>{t.artis}</span>
+                  </div>
+                  <a className="mus-spot-link" href={t.spotify_url} target="_blank" rel="noopener noreferrer">Buka di Spotify</a>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {!q && chip === "semua" ? (
         <section className="mus-kartu mus-gw">
