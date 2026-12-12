@@ -121,12 +121,16 @@ export default function MusikProvider({ children }) {
   const [suka, setSuka] = useState([]);
   const [riwayat, setRiwayat] = useState([]);
   const [blokir, setBlokir] = useState([]); // ID video YouTube yang tidak bisa di-embed
+  const [mode, setMode] = useState("video");
+  const modeRef = useRef("video");
 
   // ----- muat & simpan Suka + Riwayat -----
   useEffect(() => {
     try {
       setSuka(JSON.parse(localStorage.getItem(KEY_SUKA) || "[]"));
       setRiwayat(JSON.parse(localStorage.getItem(KEY_RIWAYAT) || "[]"));
+      const simpan = localStorage.getItem("zylra-av-mode");
+      if (simpan === "audio" || simpan === "video") { setMode(simpan); modeRef.current = simpan; }
     } catch (e) {}
     sudahMuat.current = true;
   }, []);
@@ -141,7 +145,12 @@ export default function MusikProvider({ children }) {
     a.preload = "auto";
     audio.current = a;
     const on = {
-      timeupdate: () => setPosisi(a.currentTime || 0),
+      timeupdate: () => {
+        setPosisi(a.currentTime || 0);
+        try {
+          if (a.duration && isFinite(a.duration)) navigator.mediaSession.setPositionState({ duration: a.duration, position: a.currentTime || 0, playbackRate: 1 });
+        } catch (e) {}
+      },
       durationchange: () => setDurasi(a.duration && isFinite(a.duration) ? a.duration : 0),
       play: () => setMain(true),
       pause: () => setMain(false),
@@ -243,9 +252,17 @@ export default function MusikProvider({ children }) {
       let d = e.data;
       if (typeof d === "string") { try { d = JSON.parse(d); } catch (err) { return; } }
       if (d && d.event === "onError") tanganiYTRef.current();
+      if (d && d.event === "onStateChange") {
+        if (d.info === 1) setMain(true);
+        if (d.info === 2) setMain(false);
+        if (d.info === 0) nextRef.current();
+      }
       if (d && d.event === "infoDelivery" && d.info) {
         if (typeof d.info.currentTime === "number") setPosisi(d.info.currentTime);
-        if (typeof d.info.duration === "number" && d.info.duration > 0) setDurasi(d.info.duration);
+        if (typeof d.info.duration === "number" && d.info.duration > 0) {
+          setDurasi(d.info.duration);
+          try { navigator.mediaSession.setPositionState({ duration: d.info.duration, position: d.info.currentTime || 0, playbackRate: 1 }); } catch (e) {}
+        }
       }
     }
     window.addEventListener("message", onMsg);
@@ -345,8 +362,22 @@ export default function MusikProvider({ children }) {
     setSuka((s) => (s.some((x) => x.key === t.key) ? s.filter((x) => x.key !== t.key) : [t, ...s]));
   }
 
+  // Mode Audio/Video: disimpan, dan dipakai untuk semua lagu berikutnya
+  function pilihMode(baru) {
+    if (baru === "video" && trackRef.current && trackRef.current.src !== "yt") {
+      toast("Lagu ini cuma ada Audio-nya");
+      return;
+    }
+    modeRef.current = baru;
+    setMode(baru);
+    try { localStorage.setItem("zylra-av-mode", baru); } catch (e) {}
+  }
+  const punyaVideo = !!track && track.src === "yt";
+  const modeAktif = punyaVideo ? mode : "audio";
+
   const nilai = {
     track, main, posisi, durasi, full, shuffle, repeat, suka, riwayat, blokir,
+    mode: modeAktif, pilihMode, punyaVideo,
     putar, toggle, next, prev, seek, berhenti, toggleShuffle, cycleRepeat,
     sudahSuka, toggleSuka,
     antrian: queueRef.current, indeks: idxRef.current,
@@ -358,16 +389,17 @@ export default function MusikProvider({ children }) {
     <Ctx.Provider value={nilai}>
       {children}
       {track && yt ? (
-        <div className={"mus-yt " + (full ? "mus-yt-full" : "mus-yt-mini")}>
+        <div className={"mus-yt " + (!full ? "mus-yt-mini" : modeAktif === "video" ? "mus-yt-full" : "mus-yt-hidden")}>
           <iframe
             ref={frame}
             key={track.ytId}
             title={track.nama}
-            src={`https://www.youtube.com/embed/${encodeURIComponent(track.ytId)}?autoplay=1&enablejsapi=1&rel=0`}
+            src={`https://www.youtube.com/embed/${encodeURIComponent(track.ytId)}?autoplay=1&enablejsapi=1&controls=0&modestbranding=1&rel=0&fs=0&disablekb=1&playsinline=1&iv_load_policy=3`}
             allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
             onLoad={kirimListening}
           />
+          {/* Klik video = play / pause lewat kontrol Zylra, bukan membuka YouTube */}
+          <div className="mus-yt-klik" onClick={toggle} role="presentation" />
         </div>
       ) : null}
       {track && !full ? <MiniPlayer /> : null}
@@ -401,7 +433,7 @@ function MiniPlayer() {
   );
 }
 
-// ===== Full player (gaya referensi: cover, toggle Audio/Video, progress jalan) =====
+// ===== Full player: satu lagu, toggle Audio/Video hanya ganti tampilan =====
 function FullPlayer() {
   const m = useMusik();
   const t = m.track;
@@ -411,7 +443,7 @@ function FullPlayer() {
   const pos = geser ?? m.posisi;
   const sisa = Math.max(0, (m.durasi || 0) - pos);
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
-  const info = (fn) => () => toast("Segera hadir di langkah berikutnya");
+  const segeraHadir = () => toast("Segera hadir di langkah berikutnya");
 
   return (
     <div className="fp">
@@ -419,23 +451,28 @@ function FullPlayer() {
         <button onClick={m.tutupFull} aria-label="Tutup"><Ikon n="down" size={28} /></button>
         <div className="fp-atas-teks"><small>Lagu sekarang</small><b>Zylra Music</b></div>
         <div className="fp-atas-kanan">
-          <button onClick={info()} aria-label="Volume"><Ikon n="volume" size={20} /></button>
-          <button onClick={info()} aria-label="Lainnya"><Ikon n="dots" size={20} /></button>
+          <button onClick={segeraHadir} aria-label="Volume"><Ikon n="volume" size={20} /></button>
+          <button onClick={segeraHadir} aria-label="Lainnya"><Ikon n="dots" size={20} /></button>
         </div>
       </div>
 
-      {yt ? (
-        <div className="fp-video-tempat" />
+      {/* Area atas: video (iframe YouTube ditaruh di sini) atau cover untuk mode Audio */}
+      {yt && m.mode === "video" ? (
+        <div className="fp-video-slot" />
       ) : (
         <div className="fp-cover-wrap">
           {t.sampul ? <img className="fp-cover" src={t.sampul} alt="" /> : <div className="fp-cover kosong" />}
         </div>
       )}
 
+      {/* Toggle di bawah video, di atas judul */}
       <div className="fp-toggle">
-        <button className={!yt ? "aktif" : ""} disabled={yt} onClick={() => {}}>Audio</button>
-        <button className={yt ? "aktif" : ""} disabled={!yt} onClick={() => {}}>Video</button>
+        <div className="fp-toggle-pill">
+          <button className={m.mode === "audio" ? "aktif" : ""} onClick={() => m.pilihMode("audio")}>Audio</button>
+          <button className={m.mode === "video" ? "aktif" : ""} onClick={() => m.pilihMode("video")} disabled={!m.punyaVideo && m.mode !== "video"}>Video</button>
+        </div>
       </div>
+      {!m.punyaVideo ? <div className="fp-toggle-note">Video tidak tersedia untuk lagu ini</div> : null}
 
       <div className="fp-judul">
         <div className="fp-judul-teks">
@@ -453,29 +490,29 @@ function FullPlayer() {
           type="range" min="0" max={m.durasi || 0} step="1" value={Math.floor(pos)}
           disabled={!m.durasi}
           onChange={(e) => setGeser(Number(e.target.value))}
-          onPointerUp={(e) => { if (geser !== null) { m.seek(geser); setGeser(null); } }}
+          onPointerUp={() => { if (geser !== null) { m.seek(geser); setGeser(null); } }}
           onTouchEnd={() => { if (geser !== null) { m.seek(geser); setGeser(null); } }}
           aria-label="Posisi lagu"
           style={{ "--p": (m.durasi ? (pos / m.durasi) * 100 : 0) + "%" }}
         />
         <div className="fp-waktu">
           <span>{fmtDur(pos)}</span>
-          <span className="fp-kualitas">{yt ? "YouTube · Video" : "Audius · Stream"}</span>
+          <span className="fp-kualitas">{yt ? "YouTube" : "Audius · Stream"}</span>
           <span>-{fmtDur(sisa)}</span>
         </div>
       </div>
 
       <div className="fp-kontrol">
-        <button onClick={info()} aria-label="Lirik"><Ikon n="lyrics" size={22} /></button>
+        <button onClick={segeraHadir} aria-label="Lirik"><Ikon n="lyrics" size={22} /></button>
         <div className="fp-tengah">
           <button onClick={m.prev} aria-label="Sebelumnya"><Ikon n="prev" size={30} /></button>
           <button className="fp-play" onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"}><Ikon n={m.main ? "pause" : "play"} size={32} /></button>
           <button onClick={m.next} aria-label="Berikutnya"><Ikon n="next" size={30} /></button>
         </div>
-        <button onClick={info()} aria-label="Antrean"><Ikon n="queue" size={22} /></button>
+        <button onClick={segeraHadir} aria-label="Antrean"><Ikon n="queue" size={22} /></button>
       </div>
 
-      <button className="fp-berikut" onClick={info()}>
+      <button className="fp-berikut" onClick={segeraHadir}>
         {berikut?.sampul ? <img src={berikut.sampul} alt="" /> : <div className="fp-berikut-kosong" />}
         <div className="fp-berikut-teks">
           <small>Setelah ini</small>

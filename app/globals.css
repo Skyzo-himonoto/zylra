@@ -543,3 +543,22 @@ body[data-musik="1"] {
 @keyframes fpNaik { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes fpCover { from { transform: scale(.95); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fp, .fp-cover { animation: none !important; } }
+
+/* =====================================================================
+   FIX LANGKAH 3: satu lagu, video nempel, toggle di bawah video
+   ===================================================================== */
+.mus-yt { position: fixed; background: #000; overflow: hidden; }
+.mus-yt iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
+.mus-yt-klik { position: absolute; inset: 0; z-index: 2; background: transparent; }
+.mus-yt-mini { right: 12px; bottom: 96px; width: 170px; height: 96px; border-radius: 12px; box-shadow: 0 10px 26px rgba(0,0,0,.35); z-index: 96; }
+.mus-yt-full { left: 0; right: 0; top: calc(56px + env(safe-area-inset-top, 0px)); width: 100%; height: min(56.25vw, 38vh); border-radius: 0; z-index: 120; aspect-ratio: auto; }
+.mus-yt-hidden { display: none; }
+
+.fp-video-slot { width: 100%; height: min(56.25vw, 38vh); background: #000; margin: 0 -20px; }
+.fp-toggle { display: flex; justify-content: center; margin: 12px 0 0; position: relative; z-index: 20; }
+.fp-toggle-pill { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.1); }
+.fp-toggle-pill button { min-width: 96px; height: 34px; border: 0; border-radius: 999px; background: transparent; color: #cfd3da; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; padding: 0 14px; }
+.fp-toggle-pill button.aktif { background: #f4f4f4; color: #0a0a0a; }
+.fp-toggle-pill button:disabled { color: #5b6270; cursor: not-allowed; }
+.fp-toggle-note { text-align: center; font-size: 12px; color: #6b7280; margin: 6px 0 0; }
+.fp-judul { margin-top: 14px; }
