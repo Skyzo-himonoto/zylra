@@ -562,3 +562,7 @@ body[data-musik="1"] {
 .fp-toggle-pill button:disabled { color: #5b6270; cursor: not-allowed; }
 .fp-toggle-note { text-align: center; font-size: 12px; color: #6b7280; margin: 6px 0 0; }
 .fp-judul { margin-top: 14px; }
+
+/* ===== Video lokal Zylra + teks memuat ===== */
+.mus-vid { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.fp-memuat { font-size: 12px; color: #34d399; margin: 4px 0 0; }

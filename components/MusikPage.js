@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useMusik, normAudius, normYT, fmtDur, Ikon, H, APP, LAGU_GW_ID } from "./MusikProvider";
+import { useMusik, normAudius, normYT, fmtDur, Ikon, H, APP, LAGU_GW_ID, LAGU_ZYLRA } from "./MusikProvider";
 import KnotLoader from "./KnotLoader";
 
 const CHIP = [
@@ -98,7 +98,6 @@ export default function MusikPage() {
   const [q, setQ] = useState("");
   const [chip, setChip] = useState("semua");
   const [daftar, setDaftar] = useState(null);
-  const [laguGw, setLaguGw] = useState(null);
   const [bukaPl, setBukaPl] = useState(null);
   const [pesan, setPesan] = useState("");
 
@@ -106,10 +105,6 @@ export default function MusikPage() {
     const t = setTimeout(() => setQ(input.trim()), 400);
     return () => clearTimeout(t);
   }, [input]);
-
-  useEffect(() => {
-    ambil(`${H}/v1/tracks/${LAGU_GW_ID}?${APP}`).then((j) => setLaguGw(j.data)).catch(() => setLaguGw(false));
-  }, []);
 
   useEffect(() => {
     let batal = false;
@@ -228,21 +223,15 @@ export default function MusikPage() {
 
       {!q && chip === "semua" ? (
         <section className="mus-kartu mus-gw">
-          {laguGw === null ? <KnotLoader label="Memuat…" full={false} /> : laguGw === false ? (
-            <div className="mus-kosong">Lagu Zylra belum bisa dimuat.</div>
-          ) : (
-            <>
-              {laguGw.artwork?.["480x480"] ? <img src={laguGw.artwork["480x480"]} alt="" /> : <div className="mus-gw-kosong" />}
-              <div className="mus-gw-info">
-                <span className="mus-tag">Lagu Gw</span>
-                <b>{laguGw.title}</b>
-                <p>{laguGw.description || "Lagu latar orisinal untuk Zylra."}</p>
-                <button className="mus-tombol-putar" onClick={() => m.putar([normAudius(laguGw)], 0)}>
-                  <Ikon n="play" size={18} /> Putar
-                </button>
-              </div>
-            </>
-          )}
+          <img src={LAGU_ZYLRA.sampul} alt="" />
+          <div className="mus-gw-info">
+            <span className="mus-tag">Lagu Gw</span>
+            <b>{LAGU_ZYLRA.nama}</b>
+            <p>Lagu latar orisinal untuk Zylra. Ada versi video dan audio.</p>
+            <button className="mus-tombol-putar" onClick={() => m.putar([LAGU_ZYLRA], 0)}>
+              <Ikon n="play" size={18} /> Putar
+            </button>
+          </div>
         </section>
       ) : null}
 
