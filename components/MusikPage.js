@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useMusik, normAudius, normYT, fmtDur, Ikon, H, APP, LAGU_GW_ID, LAGU_ZYLRA } from "./MusikProvider";
+import { useMusik, normAudius, normYT, fmtDur, Ikon, H, APP, LAGU_ZYLRA } from "./MusikProvider";
 import KnotLoader from "./KnotLoader";
 
 const CHIP = [
@@ -14,89 +14,28 @@ const CHIP = [
 ];
 const GENRE = { lofi: "lo-fi", pop: "pop", indie: "indie" };
 
-async function ambil(url) {
-  const r = await fetch(url);
+async function ambil(url, opsi = {}) {
+  const r = await fetch(url, opsi);
   if (!r.ok) throw new Error("gagal " + r.status);
   return r.json();
 }
 
-// Video YouTube dari API resmi (/api/search). Urutan server dipakai sebagai penentu tambahan.
+// Video: urutan dari /api/search dipakai apa adanya (sudah final di server).
 async function cariVideo(q) {
-  const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+  const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { cache: "no-store" });
   const j = await r.json().catch(() => null);
   if (!r.ok) return { items: [], pesan: j?.message || "Video YouTube belum tersedia" };
   const daftar = Array.isArray(j) ? j : [];
   return {
-    items: daftar.map((v, i) => ({ ...normYT({ id: v.videoId, title: v.title, channel: v.artist, thumb: v.cover }), urut: i })),
+    items: daftar.map((v) => normYT({ id: v.videoId, title: v.title, channel: v.artist, thumb: v.cover })),
     pesan: "",
   };
 }
 
-// ===== Pencarian relevan: skor kecocokan judul, artis, kata, popularitas =====
-const bersih = (s) =>
-  String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-const KATA_VERSI = ["cover", "remix", "slowed", "sped", "nightcore", "acoustic", "instrumental", "karaoke"];
-
-function jarakEdit(a, b) {
-  const m = a.length, n = b.length;
-  const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
-  for (let j = 1; j <= n; j++) d[0][j] = j;
-  for (let i = 1; i <= m; i++)
-    for (let j = 1; j <= n; j++)
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[m][n];
-}
-// Kata cocok, termasuk salah ketik 1 huruf (deny ~ denny)
-function subSekuens(pendek, panjang) {
-  let i = 0;
-  for (const c of panjang) if (c === pendek[i]) i++;
-  return i === pendek.length;
-}
-function kataCocok(tok, daftarKata) {
-  if (daftarKata.includes(tok)) return true;
-  // Salah ketik: toleransi 1 huruf (4-6 huruf) atau 2 huruf (7+ huruf)
-  if (tok.length >= 4) {
-    const batas = tok.length >= 7 ? 2 : 1;
-    if (daftarKata.some((k) => k.length >= 4 && jarakEdit(tok, k) <= batas)) return true;
-  }
-  // Singkatan: huruf depan sama dan hurufnya berurutan di nama (dny -> denny)
-  if (tok.length >= 2) {
-    return daftarKata.some((k) => k.length > tok.length && k[0] === tok[0] && subSekuens(tok, k));
-  }
-  return false;
-}
-
-function skor(item, kueri) {
-  const kq = bersih(kueri);
-  if (!kq) return 0;
-  const judul = bersih(item.nama);
-  const artis = bersih(item.artis);
-  const toks = kq.split(" ").filter(Boolean);
-  const kataJudul = judul.split(" ");
-  const kataArtis = artis.split(" ");
-  const kataSemua = [...kataJudul, ...kataArtis];
-
-  const cocok = toks.filter((t) => kataCocok(t, kataSemua)).length;
-  if (cocok === 0) return 0;
-
-  let s = 0;
-  // Judul paling penting: "about you" harus lebih tinggi dari lagu yang cuma mengandung kata "about"
-  if (judul === kq) s += 120;
-  else if (judul.startsWith(kq)) s += 90;
-  else if (judul.includes(kq)) s += 50;
-  // Nama artis (termasuk singkatan / salah ketik)
-  if (toks.some((t) => kataCocok(t, kataArtis))) s += 40;
-  // Semua kata tercakup
-  s += (cocok / toks.length) * 40;
-  // Popularitas hanya penentu kecil
-  s += Math.min(10, (item.plays || 0) / 10000);
-
-  // Versi cover/remix diturunkan kalau tidak dicari
-  KATA_VERSI.forEach((v) => {
-    if (judul.includes(v) && !kq.includes(v)) s -= 40;
-  });
-  return s;
+// Audio: urutan asli dari Audius, tidak di-sort ulang.
+async function cariAudio(q) {
+  const j = await ambil(`${H}/v1/tracks/search?query=${encodeURIComponent(q)}&limit=30&${APP}`, { cache: "no-store" });
+  return (j.data || []).map(normAudius);
 }
 
 const fmtJumlah = (n) =>
@@ -109,7 +48,7 @@ export default function MusikPage() {
   const [input, setInput] = useState("");
   const [q, setQ] = useState("");
   const [chip, setChip] = useState("semua");
-  const [daftar, setDaftar] = useState(null);
+  const [grup, setGrup] = useState(null);      // [{ judul, lagu }]
   const [bukaPl, setBukaPl] = useState(null);
   const [pesan, setPesan] = useState("");
 
@@ -122,32 +61,26 @@ export default function MusikPage() {
     let batal = false;
     (async () => {
       setPesan("");
-      setDaftar(null);
+      setGrup(null);
       try {
         let hasil = [];
         if (q) {
-          // Cari di Audius (limit 30; kalau hasil relevannya sedikit, ulangi dengan 100)
-          const cariAud = async (limit) =>
-            ((await ambil(`${H}/v1/tracks/search?query=${encodeURIComponent(q)}&limit=${limit}&${APP}`)).data || []).map(normAudius);
-          const [a, v] = await Promise.allSettled([cariAud(30), cariVideo(q)]);
+          // Pencarian: VIDEO di atas (urutan server), AUDIO di bawah (urutan Audius)
+          const [a, v] = await Promise.allSettled([cariAudio(q), cariVideo(q)]);
           let audio = a.status === "fulfilled" ? a.value : [];
-          const relevan = audio.filter((x) => skor(x, q) > 0).length;
-          if (relevan < 5) {
-            try {
-              const lebih = await cariAud(100);
-              const sudah = new Set(audio.map((x) => x.key));
-              audio = [...audio, ...lebih.filter((x) => !sudah.has(x.key))];
-            } catch (e) {}
-          }
           let video = v.status === "fulfilled" ? v.value.items : [];
           if (chip === "lagu") video = [];
-          hasil = [...audio, ...video]
-            .map((x) => ({ x, s: skor(x, q) + (x.urut !== undefined ? (20 - x.urut) * 2 : 0) }))
-            .filter((p) => p.s > 0)
-            .sort((p1, p2) => p2.s - p1.s)
-            .slice(0, 20)
-            .map((p) => p.x);
-        } else if (chip === "playlist") {
+          const g = [
+            { judul: "Video", lagu: video },
+            { judul: "Audio", lagu: audio },
+          ].filter((x) => x.lagu.length);
+          if (!batal) {
+            setGrup(g);
+            if (!g.length) setPesan("Tidak ketemu. Coba judul atau artis lain.");
+          }
+          return;
+        }
+        if (chip === "playlist") {
           hasil = [];
         } else {
           let audio = [], video = [];
@@ -170,12 +103,11 @@ export default function MusikPage() {
           }
         }
         if (!batal) {
-          setDaftar(hasil);
-          if (!hasil.length && q) setPesan("Tidak ketemu. Coba judul atau artis lain.");
-          else if (!hasil.length) setPesan("Belum ada lagu di kategori ini.");
+          setGrup([{ judul: null, lagu: hasil }]);
+          if (!hasil.length) setPesan("Belum ada lagu di kategori ini.");
         }
       } catch (e) {
-        if (!batal) { setDaftar([]); setPesan("Musik belum bisa dimuat. Cek koneksi internet."); }
+        if (!batal) { setGrup([]); setPesan("Musik belum bisa dimuat. Cek koneksi internet."); }
       }
     })();
     return () => { batal = true; };
@@ -184,8 +116,17 @@ export default function MusikPage() {
   const suka = m.suka || [];
   const riwayat = m.riwayat || [];
   const judulFeed = q ? "Hasil pencarian" : CHIP.find((c) => c.k === chip)?.t;
-  // Video yang diblokir pemiliknya disembunyikan dari daftar
-  const tampil = (daftar || []).filter((x) => !(x.src === "yt" && (m.blokir || []).includes(x.ytId)));
+
+  // Sembunyikan video yang diblokir pemiliknya, tanpa mengubah urutan
+  const bukanBlokir = (x) => !(x.src === "yt" && (m.blokir || []).includes(x.ytId));
+  const grupTampil = (grup || []).map((g) => ({ ...g, lagu: g.lagu.filter(bukanBlokir) })).filter((g) => g.lagu.length);
+  const antrian = grupTampil.flatMap((g) => g.lagu);
+  let offset = 0;
+  const grupDenganOffset = grupTampil.map((g) => {
+    const hasil = { ...g, offset };
+    offset += g.lagu.length;
+    return hasil;
+  });
 
   return (
     <div className="mus-page">
@@ -196,6 +137,7 @@ export default function MusikPage() {
         .mus-play-overlay { display: none; }
         .mus-kanan { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
         .mus-relevan { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+        .mus-grup-judul { font-size: 12px; font-weight: 700; color: var(--muted); margin: 12px 0 4px; letter-spacing: .4px; }
         @media (max-width: 400px) {
           .mus-kartu { padding: 12px; }
           .mus-row { grid-template-columns: 52px minmax(0,1fr) auto auto; gap: 8px; }
@@ -267,6 +209,7 @@ export default function MusikPage() {
           <div className="mus-eyebrow">{bukaPl === "suka" ? "Disukai" : "Terakhir Diputar"}</div>
           <Daftar
             lagu={bukaPl === "suka" ? suka : riwayat}
+            queue={bukaPl === "suka" ? suka : riwayat}
             kosong={bukaPl === "suka" ? "Belum ada lagu yang kamu sukai. Ketuk ♡ di lagu." : "Belum ada lagu yang diputar."}
           />
         </section>
@@ -275,11 +218,16 @@ export default function MusikPage() {
       {chip !== "playlist" || q ? (
         <section className="mus-kartu">
           <div className="mus-eyebrow">{judulFeed}</div>
-          {q && daftar && tampil.length ? <div className="mus-relevan">Hasil paling relevan untuk "{q}"</div> : null}
-          {daftar === null ? <KnotLoader label="Memuat…" full={false} /> : (
+          {q && grup && antrian.length ? <div className="mus-relevan">Hasil paling relevan untuk "{q}"</div> : null}
+          {grup === null ? <KnotLoader label="Memuat…" full={false} /> : (
             <>
               {pesan ? <div className="mus-kosong">{pesan}</div> : null}
-              {tampil.length ? <Daftar lagu={tampil} /> : null}
+              {grupDenganOffset.map((g, i) => (
+                <div key={(g.judul || "daftar") + i}>
+                  {g.judul ? <div className="mus-grup-judul">{g.judul}</div> : null}
+                  <Daftar lagu={g.lagu} queue={antrian} offset={g.offset} />
+                </div>
+              ))}
             </>
           )}
         </section>
@@ -288,8 +236,8 @@ export default function MusikPage() {
   );
 }
 
-// Daftar lagu: nomor, sampul, judul, artis (+ jumlah diputar), badge, durasi, suka, putar
-function Daftar({ lagu, kosong }) {
+// Daftar lagu. "queue" adalah antrian penuh supaya Next/Prev tetap berurutan.
+function Daftar({ lagu, queue, offset = 0, kosong }) {
   const m = useMusik();
   if (!lagu.length) return kosong ? <div className="mus-kosong">{kosong}</div> : null;
   return (
@@ -297,7 +245,7 @@ function Daftar({ lagu, kosong }) {
       {lagu.map((t, i) => {
         const aktif = m.track?.key === t.key;
         return (
-          <li key={t.key + i} className={"mus-row" + (aktif ? " aktif" : "")} onClick={() => m.putar(lagu, i)}>
+          <li key={t.key + i} className={"mus-row" + (aktif ? " aktif" : "")} onClick={() => m.putar(queue, offset + i)}>
             <span className="mus-no">{aktif && m.main ? "▶" : i + 1}</span>
             <div className="mus-cover-wrap">
               {t.sampul ? <img className="mus-cover" src={t.sampul} alt="" loading="lazy" /> : <div className="mus-cover kosong" />}
