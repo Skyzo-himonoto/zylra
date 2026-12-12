@@ -78,7 +78,7 @@ export default function Home() {
           <h3>{tr("Fitur")}</h3>
           <div className="grid">
             {MENU.map((m) => (
-              <Link key={m.id} href={`/fitur/${m.id}`} className="card">
+              <Link key={m.id} href={m.id === "musik" ? "/musik" : `/fitur/${m.id}`} className="card">
                 <div className="ic"><Icon name={m.ic} size={22} /></div>
                 <h3>{tr(m.t)}</h3>
                 <p>{tr(m.d)}</p>

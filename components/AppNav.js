@@ -32,7 +32,7 @@ const MENU = [
   { href: "/fitur/checklist", ic: "list", t: "Checklist" },
   { href: "/fitur/peringkat", ic: "chart", t: "Peringkat" },
   { href: "/fitur/galeri", ic: "spark", t: "Galeri" },
-  { href: "/fitur/musik", ic: "spark", t: "Musik" },
+  { href: "/musik", ic: "spark", t: "Musik" },
   { href: "/fitur/chat", ic: "bell", t: "Chat", wip: true },
   { href: "/fitur/akun", ic: "user", t: "Akun" },
 ];

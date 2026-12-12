@@ -435,3 +435,49 @@ input[type="file"] { max-width: 100%; }
 
 /* Tombol di halaman Musik minimal 44px agar mudah ditekan jempol */
 .mus-page button { min-height: 44px; }
+
+/* =====================================================================
+   /musik: navbar atas, navbar bawah (glass), mini player di atasnya
+   ===================================================================== */
+.mus-shell { min-height: 100vh; background: #0a0a0a; color: #f4f4f4; }
+.mus-topbar {
+  position: sticky; top: 0; z-index: 60; height: 56px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  background: rgba(10,10,10,0.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  animation: musTurun .3s ease both;
+}
+.mus-top-judul { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; line-height: 1.15; }
+.mus-top-judul b { font-size: 15px; }
+.mus-top-judul span { font-size: 11px; color: #9ca3af; }
+.mus-top-kanan { display: flex; gap: 2px; }
+.mus-top-btn {
+  width: 40px; height: 40px; border-radius: 12px; border: 0; background: none; color: #f4f4f4;
+  display: grid; place-items: center; cursor: pointer; text-decoration: none;
+}
+.mus-konten { padding: 12px 14px 0; padding-bottom: 180px; animation: musNaik .35s ease both; }
+
+.mus-bottom {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; height: calc(64px + 8px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: flex-start; justify-content: space-around; box-sizing: border-box;
+  background: rgba(10,10,10,0.65); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.12); box-shadow: 0 -8px 24px rgba(0,0,0,0.5);
+  animation: musNaikBawah .3s ease .2s both;
+}
+.mus-bnav { flex: 1; border: 0; background: none; color: #9ca3af; font: inherit; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 8px; cursor: pointer; }
+.mus-bnav-pill { width: 56px; height: 30px; border-radius: 999px; display: grid; place-items: center; transition: background .2s ease; }
+.mus-bnav.aktif { color: #f4f4f4; }
+.mus-bnav.aktif .mus-bnav-pill { background: #14532d; color: #f4f4f4; }
+.mus-bnav-teks { font-weight: 600; }
+
+/* Mini player di atas navbar bawah ketika di /musik */
+body[data-musik="1"] .mus-mini { bottom: calc(64px + 8px + 10px + env(safe-area-inset-bottom, 0px)); background: rgba(18,18,18,0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); }
+body[data-musik="1"] .mus-konten .mus-page { padding-bottom: 0; }
+
+@keyframes musTurun { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@keyframes musNaik { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes musNaikBawah { from { transform: translateY(100%); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mus-topbar, .mus-konten, .mus-bottom { animation: none !important; }
+}
