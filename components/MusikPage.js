@@ -1,184 +1,233 @@
 "use client";
-import { useEffect, useState } from "react";
-import { useMusik } from "./MusikProvider";
+import { useEffect, useMemo, useState } from "react";
+import { useMusik, normAudius, normYT, fmtDur, Ikon, H, APP, LAGU_GW_ID } from "./MusikProvider";
 import KnotLoader from "./KnotLoader";
 
-// Zylra Music di dalam aplikasi: dua tab, YouTube Music dan Audius.
-// Audius diputar lewat pemutar global (tetap jalan saat pindah halaman).
-// YouTube diputar lewat pemutar YouTube (tidak bisa di latar belakang).
-const AUDIUS = "https://api.audius.co/v1";
-const APP = "app_name=zylra";
-const LAGU_GW_ID = "1691726205"; // Zylra Pagi (@cszylra)
+// Musik: satu halaman seperti Spotify. Audio (Audius) dan video (YouTube) dalam satu daftar.
+const CHIP = [
+  { k: "semua", t: "Semua" },
+  { k: "lagu", t: "Lagu" },
+  { k: "playlist", t: "Playlist" },
+  { k: "trending", t: "Trending" },
+  { k: "lofi", t: "Lo-Fi" },
+  { k: "pop", t: "Pop" },
+  { k: "indie", t: "Indie" },
+];
+const GENRE = { lofi: "lo-fi", pop: "pop", indie: "indie" };
 
-const artwork = (t) => t?.artwork?.["480x480"] || t?.artwork?.["150x150"] || "";
-const streamUrl = (t) => t?.stream_url || `${AUDIUS}/tracks/${t.id}/stream?${APP}`;
-const kiriman = (t) => ({ id: "a" + t.id, nama: t.title, artis: t.user?.name || "", sampul: artwork(t), audio: streamUrl(t) });
+async function ambil(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("gagal " + r.status);
+  return r.json();
+}
 
 export default function MusikPage() {
   const m = useMusik();
-  const [tab, setTab] = useState("audius");
-
-  return (
-    <>
-      <div className="fitur-card">
-        <div className="eyebrow">Zylra Music</div>
-        <h2>Musik</h2>
-        <div className="row2" style={{ marginTop: 10 }}>
-          <button className={tab === "yt" ? "btn btn-primary" : "btn btn-ghost"} onClick={() => setTab("yt")}>YouTube Music</button>
-          <button className={tab === "audius" ? "btn btn-primary" : "btn btn-ghost"} onClick={() => setTab("audius")}>Audius</button>
-        </div>
-      </div>
-      <div style={{ marginTop: 14 }}>
-        {tab === "yt" ? <TabYouTube /> : <TabAudius />}
-      </div>
-    </>
-  );
-}
-
-function TabAudius() {
-  const m = useMusik();
-  const [laguGw, setLaguGw] = useState(null);
-  const [trending, setTrending] = useState(null);
+  const [input, setInput] = useState("");
   const [q, setQ] = useState("");
+  const [chip, setChip] = useState("semua");
+  const [daftar, setDaftar] = useState(null);
+  const [laguGw, setLaguGw] = useState(null);
+  const [bukaPl, setBukaPl] = useState(null); // "suka" | "riwayat" | null
   const [pesan, setPesan] = useState("");
 
-  async function ambil(url) {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error("Audius tidak bisa dihubungi (" + r.status + ").");
-    return r.json();
-  }
-
-  async function muatTrending() {
-    setPesan("");
-    try {
-      const j = await ambil(`${AUDIUS}/tracks/trending?genre=lofi&limit=20&${APP}`);
-      setTrending(j.data || []);
-    } catch (e) { setTrending([]); setPesan(e.message); }
-  }
-
-  async function cari(kata) {
-    setPesan(""); setTrending(null);
-    try {
-      const j = await ambil(`${AUDIUS}/tracks/search?query=${encodeURIComponent(kata)}&${APP}`);
-      setTrending(j.data || []);
-      if (!(j.data || []).length) setPesan("Lagu itu belum ada di Audius. Coba judul atau artis lain.");
-    } catch (e) { setTrending([]); setPesan(e.message); }
-  }
-
+  // Live search: tunggu 400 ms setelah berhenti mengetik
   useEffect(() => {
-    ambil(`${AUDIUS}/tracks/${LAGU_GW_ID}?${APP}`).then((j) => setLaguGw(j.data)).catch(() => setLaguGw(false));
-    muatTrending();
+    const t = setTimeout(() => setQ(input.trim()), 400);
+    return () => clearTimeout(t);
+  }, [input]);
+
+  // Lagu Gw
+  useEffect(() => {
+    ambil(`${H}/v1/tracks/${LAGU_GW_ID}?${APP}`).then((j) => setLaguGw(j.data)).catch(() => setLaguGw(false));
   }, []);
 
-  const daftar = (trending || []).map(kiriman);
+  // Muat daftar sesuai pencarian / chip
+  useEffect(() => {
+    let batal = false;
+    (async () => {
+      setPesan("");
+      setDaftar(null);
+      try {
+        let audio = [], video = [];
+        if (q) {
+          const [a, v] = await Promise.allSettled([
+            ambil(`${H}/v1/tracks/search?query=${encodeURIComponent(q)}&${APP}`),
+            ambil(`/api/youtube?q=${encodeURIComponent(q)}`),
+          ]);
+          audio = a.status === "fulfilled" ? (a.value.data || []).map(normAudius) : [];
+          video = v.status === "fulfilled" && v.value.items ? v.value.items.map(normYT) : [];
+          if (chip === "lagu") video = [];
+        } else if (chip === "playlist") {
+          audio = []; video = [];
+        } else {
+          const genre = GENRE[chip];
+          if (chip === "trending") {
+            const [a, v] = await Promise.allSettled([
+              ambil(`${H}/v1/tracks/trending?genre=lo-fi&limit=20&${APP}`),
+              ambil(`/api/youtube`),
+            ]);
+            audio = a.status === "fulfilled" ? (a.value.data || []).map(normAudius) : [];
+            video = v.status === "fulfilled" && v.value.items ? v.value.items.map(normYT) : [];
+          } else if (chip === "semua") {
+            const [a, v] = await Promise.allSettled([
+              ambil(`${H}/v1/tracks/trending?genre=lo-fi&limit=12&${APP}`),
+              ambil(`/api/youtube`),
+            ]);
+            audio = a.status === "fulfilled" ? (a.value.data || []).map(normAudius) : [];
+            video = v.status === "fulfilled" && v.value.items ? v.value.items.slice(0, 8).map(normYT) : [];
+          } else {
+            const j = await ambil(`${H}/v1/tracks/trending?genre=${encodeURIComponent(genre || "lo-fi")}&limit=20&${APP}`);
+            audio = (j.data || []).map(normAudius);
+          }
+          if (chip === "lagu") video = [];
+        }
+        // Campur: audio dan video bergantian supaya enak dilihat
+        const gabung = [];
+        const max = Math.max(audio.length, video.length);
+        for (let i = 0; i < max; i++) {
+          if (audio[i]) gabung.push(audio[i]);
+          if (video[i]) gabung.push(video[i]);
+        }
+        if (!batal) {
+          setDaftar(gabung);
+          if (!gabung.length && q) setPesan("Tidak ketemu. Coba judul atau artis lain.");
+          else if (!gabung.length) setPesan("Belum ada lagu di kategori ini.");
+        }
+      } catch (e) {
+        if (!batal) { setDaftar([]); setPesan("Musik belum bisa dimuat. Cek koneksi internet."); }
+      }
+    })();
+    return () => { batal = true; };
+  }, [q, chip]);
+
+  const suka = m.suka || [];
+  const riwayat = m.riwayat || [];
+
+  const kosongSearch = () => { setInput(""); setQ(""); };
+  const judulFeed = q ? `Hasil untuk "${q}"` : CHIP.find((c) => c.k === chip)?.t;
 
   return (
-    <>
-      <div className="fitur-card">
-        <div className="eyebrow">Lagu Gw</div>
-        {laguGw === null ? <KnotLoader label="Memuat…" full={false} /> : laguGw === false ? <div className="note">Lagu Zylra belum bisa dimuat.</div> : (
-          <div style={{ display: "flex", gap: 14, alignItems: "center", marginTop: 10 }}>
-            {artwork(laguGw) ? <img src={artwork(laguGw)} alt="" style={{ width: 84, height: 84, borderRadius: 16, objectFit: "cover" }} /> : null}
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <b>{laguGw.title}</b>
-              <p style={{ margin: "4px 0 10px", fontSize: 13 }}>{laguGw.description || "Lagu latar orisinal untuk Zylra."}</p>
-              <button className="btn btn-primary" onClick={() => m.mainkan([kiriman(laguGw)], 0)}>Putar</button>
-            </div>
-          </div>
-        )}
+    <div className="mus-page">
+      <div className="mus-head">
+        <div className="mus-eyebrow">Zylra Music</div>
+        <h1>Musik</h1>
       </div>
 
-      <div className="fitur-card" style={{ marginTop: 14 }}>
-        <form onSubmit={(e) => { e.preventDefault(); const k = q.trim(); k ? cari(k) : muatTrending(); }} className="row2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Judul atau artis" maxLength={80} />
-          <button className="btn btn-primary">Cari</button>
-        </form>
-        {pesan ? <div className="note" style={{ marginTop: 10 }}>{pesan}</div> : null}
+      <form className="mus-search" onSubmit={(e) => { e.preventDefault(); setQ(input.trim()); }}>
+        <span className="mus-ikon-cari"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></span>
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Cari judul, artis, atau playlist..."
+          maxLength={80}
+          autoComplete="off"
+          enterKeyHint="search"
+        />
+        {input ? <button type="button" className="mus-x" onClick={kosongSearch} aria-label="Hapus">×</button> : null}
+        <button type="submit" className="mus-cari">Cari</button>
+      </form>
+
+      <div className="mus-chips">
+        {CHIP.map((c) => (
+          <button key={c.k} className={"mus-chip" + (chip === c.k && !q ? " aktif" : "")} onClick={() => { setChip(c.k); setQ(""); setInput(""); setBukaPl(null); }}>
+            {c.t}
+          </button>
+        ))}
       </div>
 
-      <div className="fitur-card" style={{ marginTop: 14 }}>
-        <div className="eyebrow">{q.trim() ? "Hasil pencarian" : "Trending lofi"}</div>
-        {trending === null ? <KnotLoader label="Memuat…" full={false} /> : daftar.length === 0 ? null : (
-          <ul className="list list-cards" style={{ marginTop: 10 }}>
-            {daftar.map((t, i) => (
-              <li key={t.id} onClick={() => m.mainkan(daftar, i)} style={{ cursor: "pointer" }}>
-                {t.sampul ? <img src={t.sampul} alt="" style={{ width: 52, height: 52, borderRadius: 12, objectFit: "cover" }} /> : null}
-                <div className="jd-tx">
-                  <b>{t.nama}</b>
-                  <span>{t.artis}</span>
+      {/* Bagian khusus saat tidak sedang mencari */}
+      {!q && chip === "semua" ? (
+        <>
+          <section className="mus-kartu mus-gw">
+            {laguGw === null ? <KnotLoader label="Memuat…" full={false} /> : laguGw === false ? (
+              <div className="mus-kosong">Lagu Zylra belum bisa dimuat.</div>
+            ) : (
+              <>
+                {laguGw.artwork?.["480x480"] ? <img src={laguGw.artwork["480x480"]} alt="" /> : <div className="mus-gw-kosong" />}
+                <div className="mus-gw-info">
+                  <span className="mus-tag">Lagu Gw</span>
+                  <b>{laguGw.title}</b>
+                  <p>{laguGw.description || "Lagu latar orisinal untuk Zylra."}</p>
+                  <button className="mus-tombol-putar" onClick={() => m.putar([normAudius(laguGw)], 0)}>
+                    <Ikon n="play" size={18} /> Putar
+                  </button>
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </>
+              </>
+            )}
+          </section>
+        </>
+      ) : null}
+
+      {!q && (chip === "semua" || chip === "playlist") ? (
+        <section className="mus-grid-pl">
+          <button className="mus-pl" onClick={() => setBukaPl(bukaPl === "suka" ? null : "suka")}>
+            <div className="mus-pl-cover suka"><Ikon n="heart" size={28} /></div>
+            <b>Disukai</b>
+            <span>{suka.length} lagu</span>
+          </button>
+          <button className="mus-pl" onClick={() => setBukaPl(bukaPl === "riwayat" ? null : "riwayat")}>
+            <div className="mus-pl-cover riwayat"><Ikon n="repeat" size={28} /></div>
+            <b>Terakhir Diputar</b>
+            <span>{riwayat.length} lagu</span>
+          </button>
+        </section>
+      ) : null}
+
+      {bukaPl ? (
+        <section className="mus-kartu">
+          <div className="mus-eyebrow">{bukaPl === "suka" ? "Disukai" : "Terakhir Diputar"}</div>
+          <Daftar
+            lagu={bukaPl === "suka" ? suka : riwayat}
+            kosong={bukaPl === "suka" ? "Belum ada lagu yang kamu sukai. Ketuk ♡ di lagu." : "Belum ada lagu yang diputar."}
+          />
+        </section>
+      ) : null}
+
+      {chip !== "playlist" || q ? (
+        <section className="mus-kartu">
+          <div className="mus-eyebrow">{judulFeed}</div>
+          {daftar === null ? <KnotLoader label="Memuat…" full={false} /> : (
+            <>
+              {pesan ? <div className="mus-kosong">{pesan}</div> : null}
+              {daftar.length ? <Daftar lagu={daftar} /> : null}
+            </>
+          )}
+        </section>
+      ) : null}
+    </div>
   );
 }
 
-function TabYouTube() {
+// Daftar lagu seperti Spotify: nomor, cover, judul, artis, badge, durasi, suka, putar
+function Daftar({ lagu, kosong }) {
   const m = useMusik();
-  const [videos, setVideos] = useState(null);
-  const [aktif, setAktif] = useState(null);
-  const [q, setQ] = useState("");
-  const [pesan, setPesan] = useState("");
-
-  async function muat(kata) {
-    setPesan(""); setVideos(null);
-    try {
-      const r = await fetch(kata ? `/api/youtube?q=${encodeURIComponent(kata)}` : "/api/youtube");
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "Gagal memuat YouTube Music.");
-      setVideos(j.items || []);
-    } catch (e) { setVideos([]); setPesan(e.message); }
-  }
-
-  useEffect(() => { muat(""); }, []);
-
-  function putar(v) {
-    m.berhenti(); // hentikan Audius dulu
-    setAktif(v.id);
-  }
-
+  if (!lagu.length) return kosong ? <div className="mus-kosong">{kosong}</div> : null;
   return (
-    <>
-      {aktif ? (
-        <div className="fitur-card" style={{ marginBottom: 14 }}>
-          <iframe
-            title="YouTube"
-            src={`https://www.youtube.com/embed/${encodeURIComponent(aktif)}?autoplay=1&rel=0`}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            style={{ width: "100%", aspectRatio: "16 / 9", border: 0, borderRadius: 14, background: "#000" }}
-          />
-          <div className="note" style={{ marginTop: 8 }}>Pemutar YouTube tidak bisa jalan saat layar dikunci atau aplikasi ditutup.</div>
-        </div>
-      ) : null}
-
-      <div className="fitur-card">
-        <form onSubmit={(e) => { e.preventDefault(); muat(q.trim()); }} className="row2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Judul atau artis" maxLength={80} />
-          <button className="btn btn-primary">Cari</button>
-        </form>
-        {pesan ? <div className="note" style={{ marginTop: 10 }}>{pesan}</div> : null}
-      </div>
-
-      <div className="fitur-card" style={{ marginTop: 14 }}>
-        <div className="eyebrow">{q.trim() ? "Hasil pencarian" : "Trending"}</div>
-        {videos === null ? <KnotLoader label="Memuat…" full={false} /> : videos.length === 0 ? null : (
-          <ul className="list list-cards" style={{ marginTop: 10 }}>
-            {videos.map((v) => (
-              <li key={v.id} onClick={() => putar(v)} style={{ cursor: "pointer" }}>
-                {v.thumb ? <img src={v.thumb} alt="" style={{ width: 80, height: 45, borderRadius: 10, objectFit: "cover" }} /> : null}
-                <div className="jd-tx">
-                  <b>{v.title}</b>
-                  <span>{v.channel}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </>
+    <ul className="mus-list">
+      {lagu.map((t, i) => {
+        const aktif = m.track?.key === t.key;
+        return (
+          <li key={t.key + i} className={"mus-row" + (aktif ? " aktif" : "")} onClick={() => m.putar(lagu, i)}>
+            <span className="mus-no">{aktif && m.main ? "▶" : i + 1}</span>
+            {t.sampul ? <img className="mus-cover" src={t.sampul} alt="" loading="lazy" /> : <div className="mus-cover kosong" />}
+            <div className="mus-meta">
+              <b>{t.nama}</b>
+              <span>{t.artis}</span>
+            </div>
+            <span className={"mus-badge " + (t.src === "yt" ? "vid" : "aud")}>{t.src === "yt" ? "VIDEO" : "AUDIO"}</span>
+            <span className="mus-dur">{t.src === "yt" ? "" : fmtDur(t.durasi)}</span>
+            <button
+              className={"mus-suka" + (m.sudahSuka(t) ? " aktif" : "")}
+              onClick={(e) => { e.stopPropagation(); m.toggleSuka(t); }}
+              aria-label={m.sudahSuka(t) ? "Hapus dari Disukai" : "Suka"}
+            >
+              <Ikon n="heart" size={18} />
+            </button>
+            <span className="mus-play" aria-hidden="true"><Ikon n="play" size={16} /></span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

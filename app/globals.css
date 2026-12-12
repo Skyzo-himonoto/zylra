@@ -291,3 +291,147 @@ main > *, .fitur-card, .card, .auth-card, .home-hello, .empty, .note {
 .mini-bar i { display: block; height: 100%; background: #34d399; transition: width .25s linear; }
 .mini-kontrol { display: flex; gap: 2px; align-items: center; }
 .mini-kontrol button { border: 0; background: none; color: var(--ink); font-size: 16px; padding: 6px; border-radius: 10px; cursor: pointer; }
+
+/* =====================================================================
+   MUSIK (satu halaman, gaya Spotify)
+   ===================================================================== */
+.mus-page { padding-bottom: 24px; }
+.mus-head { padding: 4px 2px 12px; }
+.mus-eyebrow { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.mus-head h1 { margin: 4px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -.3px; }
+
+/* Pencarian: full width, tinggi 50px, ikon di kiri, tombol X, tombol Cari tidak terpotong */
+.mus-search { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; max-width: 100%; margin-bottom: 12px; }
+.mus-search input {
+  flex: 1; min-width: 0; height: 50px; width: 100%;
+  padding: 12px 40px 12px 46px; font-size: 16px; line-height: 1.2;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--card);
+  color: var(--ink); outline: none; box-sizing: border-box;
+}
+.mus-search input:focus { border-color: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
+.mus-search input::placeholder { color: var(--muted); }
+.mus-ikon-cari { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; display: flex; }
+.mus-search .mus-x {
+  position: absolute; right: 96px; top: 50%; transform: translateY(-50%);
+  width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--tint); color: var(--ink);
+  font-size: 18px; line-height: 1; cursor: pointer;
+}
+.mus-cari {
+  height: 50px; min-width: 76px; padding: 0 16px; border: 0; border-radius: 14px;
+  background: var(--ink); color: var(--bg); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; flex-shrink: 0;
+}
+
+/* Chip filter horizontal */
+.mus-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.mus-chips::-webkit-scrollbar { display: none; }
+.mus-chip {
+  flex-shrink: 0; height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.mus-chip.aktif { background: var(--ink); color: var(--bg); border-color: transparent; }
+
+.mus-kartu { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin-bottom: 14px; }
+.mus-kosong { color: var(--muted); text-align: center; padding: 18px 8px; font-size: 14px; }
+
+/* Lagu Gw: kartu horizontal besar */
+.mus-gw { display: flex; gap: 16px; align-items: center; }
+.mus-gw > img, .mus-gw-kosong { width: 96px; height: 96px; border-radius: 18px; object-fit: cover; flex-shrink: 0; background: var(--tint); }
+.mus-gw-info { min-width: 0; flex: 1; }
+.mus-gw-info b { display: block; font-size: 18px; }
+.mus-gw-info p { margin: 4px 0 10px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.mus-tag { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: #34d399; color: #0b1a14; margin-bottom: 6px; }
+.mus-tombol-putar {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px;
+  border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 700; cursor: pointer;
+}
+
+/* Playlist: grid 2 kolom */
+.mus-grid-pl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.mus-pl { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.mus-pl b { display: block; margin-top: 10px; font-size: 14px; }
+.mus-pl span { font-size: 12px; color: var(--muted); }
+.mus-pl-cover { width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; display: grid; place-items: center; color: #fff; }
+.mus-pl-cover.suka { background: linear-gradient(135deg, #7c3aed, #ec4899); }
+.mus-pl-cover.riwayat { background: linear-gradient(135deg, #0f766e, #34d399); }
+
+/* Daftar lagu bergaya Spotify */
+.mus-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.mus-row {
+  display: grid; grid-template-columns: 22px 52px minmax(0, 1fr) auto auto auto auto;
+  align-items: center; gap: 10px; min-height: 64px; padding: 6px 4px;
+  border-bottom: 1px solid var(--line); cursor: pointer;
+}
+.mus-row:last-child { border-bottom: 0; }
+.mus-row.aktif .mus-meta b { color: #34d399; }
+.mus-no { font-size: 13px; color: var(--muted); text-align: center; }
+.mus-cover { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--tint); }
+.mus-cover.kosong { display: block; }
+.mus-meta { min-width: 0; }
+.mus-meta b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-meta span { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.mus-badge { font-size: 9px; font-weight: 800; letter-spacing: .6px; padding: 3px 6px; border-radius: 6px; }
+.mus-badge.aud { background: rgba(52,211,153,.15); color: #34d399; }
+.mus-badge.vid { background: rgba(248,113,113,.15); color: #f87171; }
+.mus-dur { font-size: 12px; color: var(--muted); min-width: 34px; text-align: right; }
+.mus-suka { width: 44px; height: 44px; border: 0; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; border-radius: 12px; }
+.mus-suka.aktif { color: #f472b6; }
+.mus-play { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; }
+
+/* Mini player: selalu di bawah, di semua halaman */
+.mus-mini {
+  position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 95; display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px;
+  border-radius: 18px; background: var(--card); border: 1px solid var(--line);
+  box-shadow: 0 12px 30px rgba(0,0,0,.25); animation: naikMasuk .35s ease both;
+}
+.mus-mini-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; cursor: pointer; }
+.mus-mini-main img, .mus-mini-kosong { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: var(--tint); }
+.mus-mini-info { min-width: 0; display: flex; flex-direction: column; }
+.mus-mini-info b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-mini-info span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mus-mini-kontrol { display: flex; align-items: center; flex-shrink: 0; }
+.mus-mini-kontrol button { width: 40px; height: 44px; border: 0; background: none; color: var(--ink); display: grid; place-items: center; cursor: pointer; border-radius: 10px; }
+.mus-mini-bar { position: absolute; left: 14px; right: 14px; bottom: 4px; height: 3px; border-radius: 3px; background: var(--tint); overflow: hidden; }
+.mus-mini-bar i { display: block; height: 100%; background: #34d399; transition: width .25s linear; }
+/* Beri ruang supaya konten di bawah tidak tertutup mini player */
+body[data-player="1"] .fitur-page { padding-bottom: 120px; }
+
+/* Full player */
+.mus-full { position: fixed; inset: 0; z-index: 110; color: #f4f1ff; background: #0b0716; overflow-y: auto; animation: naikMasuk .3s ease both; }
+.mus-full-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(44px) saturate(1.2); opacity: .55; transform: scale(1.1); }
+.mus-full-isi { position: relative; min-height: 100%; display: flex; flex-direction: column; padding: calc(12px + env(safe-area-inset-top, 0px)) 22px calc(24px + env(safe-area-inset-bottom, 0px)); max-width: 520px; margin: 0 auto; box-sizing: border-box; }
+.mus-full-atas { display: flex; align-items: center; justify-content: space-between; font-size: 13px; opacity: .9; }
+.mus-full-atas button { border: 0; background: none; color: inherit; cursor: pointer; padding: 6px; }
+.mus-full-cover { width: min(78vw, 340px); aspect-ratio: 1 / 1; border-radius: 22px; object-fit: cover; margin: 26px auto 22px; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.mus-full-cover.kosong { background: #1e1638; }
+.mus-full-yt-tempat { width: 100%; aspect-ratio: 16 / 9; margin: 56px 0 22px; border-radius: 16px; background: #000; }
+.mus-full-info { text-align: left; margin-bottom: 18px; }
+.mus-full-info b { display: block; font-size: 24px; }
+.mus-full-info span { font-size: 15px; opacity: .8; }
+.mus-full-progres input[type="range"] { width: 100%; accent-color: #34d399; }
+.mus-full-waktu { display: flex; justify-content: space-between; font-size: 12px; opacity: .75; margin-top: 2px; }
+.mus-full-kontrol { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 22px; }
+.mus-full-kontrol button { position: relative; border: 0; background: none; color: inherit; cursor: pointer; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; opacity: .92; }
+.mus-full-kontrol button.besar { width: 76px; height: 76px; background: #f4f1ff; color: #0b0716; opacity: 1; }
+.mus-full-kontrol button.aktif { color: #34d399; }
+.mus-satu { position: absolute; font-style: normal; font-size: 9px; font-weight: 800; top: 14px; right: 12px; color: #34d399; }
+.mus-full-bawah { display: flex; gap: 10px; justify-content: space-between; margin-top: auto; }
+.mus-full-bawah button { flex: 1; min-height: 46px; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: inherit; font: inherit; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.mus-full-bawah button.aktif { color: #f472b6; border-color: #f472b6; }
+
+/* Pemutar YouTube (satu iframe, posisi mengikuti mode) */
+.mus-yt { position: fixed; z-index: 96; background: #000; border-radius: 12px; overflow: hidden; }
+.mus-yt iframe { width: 100%; height: 100%; border: 0; display: block; }
+.mus-yt-mini { right: 12px; bottom: 96px; width: 170px; height: 96px; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+.mus-yt-full { left: 0; right: 0; top: 56px; z-index: 120; aspect-ratio: 16 / 9; height: auto; border-radius: 0; }
+
+/* ===== Perbaikan input di seluruh aplikasi (tidak terpotong) ===== */
+input, select, textarea { max-width: 100%; box-sizing: border-box; }
+.field { display: block; }
+.field span { display: block; margin-bottom: 6px; }
+.field input, .field select, .field textarea { width: 100%; }
+input[type="file"] { max-width: 100%; }
+
+/* Tombol di halaman Musik minimal 44px agar mudah ditekan jempol */
+.mus-page button { min-height: 44px; }
