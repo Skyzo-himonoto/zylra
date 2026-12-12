@@ -32,15 +32,17 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
-def ada_kata(teks, kata):
-    # Cocokkan kata utuh, bukan potongan (supaya "live" tidak kena "delivery")
-    return f" {kata} " in f" {teks} "
+def ada_frasa(teks, frasa):
+    # Cocokkan kata/frasa utuh: "live" tidak kena "delivery", "numb" tidak kena "numbing"
+    return bool(frasa) and f" {frasa} " in f" {teks} "
 
 
 def inti_judul(judul):
-    # "Numb (Official Music Video)" -> "numb"; "Numb - Linkin Park" -> "numb"
+    # "Numb (Official Music Video) [4K] – Linkin Park" -> "numb"
     t = re.sub(r"\([^)]*\)|\[[^\]]*\]", "", judul or "")
-    return norm(t.split(" - ")[0])
+    # Pemisah: strip biasa, en dash, em dash, atau "|"
+    bagian = re.split(r"\s+[-–—|]\s+", t)[0]
+    return norm(bagian)
 
 
 def iso_ke_detik(d):
@@ -51,30 +53,53 @@ def iso_ke_detik(d):
     return h * 3600 + mn * 60 + s
 
 
+def skor_views(views):
+    # 1 juta = ~30, 20 juta = ~40, 2 miliar = 60 (mentok di 60)
+    if views <= 0:
+        return 0
+    return max(0.0, min(60.0, 60.0 * (math.log10(views) - 3) / 6.3))
+
+
 def kena_penalti(v, q):
     nj, nq = norm(v["judul"]), norm(q)
-    return any(ada_kata(nj, w) and not ada_kata(nq, w) for w in PENALTI)
+    return any(ada_frasa(nj, w) and not ada_frasa(nq, w) for w in PENALTI)
 
 
 def skor(v, q):
     nq, nj, nc = norm(q), norm(v["judul"]), norm(v["channel"])
-    toks = [t for t in nq.split() if t]
-    if not toks:
+    if not nq:
         return 0
-    s = 0
-    if inti_judul(v["judul"]) == nq:
-        s += 100                       # judul persis sama
-    elif nj.startswith(nq):
-        s += 50                        # judul diawali query
-    if ada_kata(nc, "official") or ada_kata(nc, "vevo") or nc.endswith("topic"):
-        s += 40                        # channel resmi / VEVO / channel audio artis
-    if ada_kata(nj, "official video") or ada_kata(nj, "official audio"):
-        s += 30
-    if any(len(t) >= 3 and ada_kata(nc, t) for t in toks):
-        s += 20                        # nama artis cocok dengan query
+    inti = inti_judul(v["judul"])
+    s = 0.0
+
+    # 1. Judul
+    if inti == nq:
+        s += 100                                    # judul persis sama
+    elif f"{nj} ".startswith(f"{nq} "):
+        s += 50                                     # judul diawali kata kunci
+    elif ada_frasa(nj, nq):
+        s += 20                                     # kata kunci ada di tengah judul
+
+    # 2. Channel
+    if ada_frasa(nc, "vevo") or ada_frasa(nc, "official"):
+        s += 60                                     # channel VEVO / Official
+    elif nc.endswith("topic"):
+        s += 20                                     # channel Topic = auto-generated, bukan channel resmi
+    elif nc and ada_frasa(nj, nc):
+        s += 60                                     # channel persis nama artis yang ada di judul
+
+    # 3. Judul resmi
+    if ada_frasa(nj, "official music video") or ada_frasa(nj, "official video"):
+        s += 40
+    elif ada_frasa(nj, "official audio"):
+        s += 30                                     # "Audio" saja tidak dapat poin
+
+    # 4. Views (logaritma, maksimal 60)
+    s += skor_views(v["views"])
+
+    # 5. Remix / cover / live dst.
     if kena_penalti(v, q):
-        s -= 100                       # remix / cover / live dst.
-    s += min(15, math.log10(v["views"] + 1) * 2)  # views: penambah kecil saja
+        s -= 100
     return s
 
 
@@ -132,7 +157,7 @@ def cari(q):
                 break
         durasi = iso_ke_detik(it.get("contentDetails", {}).get("duration"))
         if durasi and durasi < 40:
-            continue                   # buang shorts / cuplikan pendek
+            continue                                # buang shorts / cuplikan pendek
         kandidat.append({
             "videoId": it.get("id"),
             "title": sn.get("title", ""),
@@ -146,7 +171,7 @@ def cari(q):
 
     berskor = [(skor(v, q), v) for v in kandidat]
     berskor.sort(key=lambda p: p[0], reverse=True)
-    # Versi remix/cover dibuang kalau hasil lain sudah cukup banyak
+    # Remix/cover/live dibuang kalau hasil lain sudah cukup banyak
     bersih = [p for p in berskor if not kena_penalti(p[1], q)]
     if len(bersih) >= 5:
         berskor = bersih
