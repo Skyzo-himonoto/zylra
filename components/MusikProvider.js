@@ -1,19 +1,32 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { toast } from "../lib/toast";
 
-// ===== Konstanta & normalisasi (dipakai juga oleh MusikPage) =====
+// ===== Konstanta & normalisasi =====
 export const H = "https://discoveryprovider.audius.co";
 export const APP = "app_name=ZYLRA";
 export const LAGU_GW_ID = "1691726205"; // Zylra Pagi (@cszylra)
+
+// Hapus HTML dan entitas (&amp; dll) supaya teks yang tampil selalu teks polos
+export const bersihkan = (s) =>
+  String(s ?? "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 
 export const normAudius = (t) => ({
   key: "a:" + t.id,
   src: "audius",
   aid: t.id,
-  nama: t.title,
-  artis: t.user?.name || "",
+  nama: bersihkan(t.title),
+  artis: bersihkan(t.user?.name || ""),
   sampul: t.artwork?.["480x480"] || t.artwork?.["150x150"] || "",
   durasi: Number(t.duration) || 0,
+  plays: Number(t.play_count) || 0,
   audio: `${H}/v1/tracks/${t.id}/stream?${APP}`,
 });
 
@@ -21,10 +34,11 @@ export const normYT = (v) => ({
   key: "y:" + v.id,
   src: "yt",
   ytId: v.id,
-  nama: v.title,
-  artis: v.channel || "",
+  nama: bersihkan(v.title),
+  artis: bersihkan(v.channel || ""),
   sampul: v.thumb || "",
   durasi: 0,
+  plays: 0,
 });
 
 export const fmtDur = (d) => {
@@ -57,6 +71,7 @@ export function useMusik() { return useContext(Ctx); }
 
 const KEY_SUKA = "zylra-suka";
 const KEY_RIWAYAT = "zylra-riwayat";
+const normJudul = (s) => bersihkan(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export default function MusikProvider({ children }) {
   const audio = useRef(null);
@@ -65,6 +80,8 @@ export default function MusikProvider({ children }) {
   const repeatRef = useRef("off");
   const shuffleRef = useRef(false);
   const nextRef = useRef(() => {});
+  const trackRef = useRef(null);
+  const tanganiYTRef = useRef(() => {});
   const frame = useRef(null);
   const sudahMuat = useRef(false);
 
@@ -77,8 +94,9 @@ export default function MusikProvider({ children }) {
   const [full, setFull] = useState(false);
   const [suka, setSuka] = useState([]);
   const [riwayat, setRiwayat] = useState([]);
+  const [blokir, setBlokir] = useState([]); // ID video YouTube yang tidak bisa di-embed
 
-  // ----- muat & simpan Suka + Riwayat (localStorage) -----
+  // ----- muat & simpan Suka + Riwayat -----
   useEffect(() => {
     try {
       setSuka(JSON.parse(localStorage.getItem(KEY_SUKA) || "[]"));
@@ -86,12 +104,10 @@ export default function MusikProvider({ children }) {
     } catch (e) {}
     sudahMuat.current = true;
   }, []);
-  useEffect(() => {
-    if (sudahMuat.current) localStorage.setItem(KEY_SUKA, JSON.stringify(suka));
-  }, [suka]);
-  useEffect(() => {
-    if (sudahMuat.current) localStorage.setItem(KEY_RIWAYAT, JSON.stringify(riwayat));
-  }, [riwayat]);
+  useEffect(() => { if (sudahMuat.current) localStorage.setItem(KEY_SUKA, JSON.stringify(suka)); }, [suka]);
+  useEffect(() => { if (sudahMuat.current) localStorage.setItem(KEY_RIWAYAT, JSON.stringify(riwayat)); }, [riwayat]);
+
+  useEffect(() => { trackRef.current = track; }, [track]);
 
   // ----- elemen audio tunggal -----
   useEffect(() => {
@@ -109,10 +125,8 @@ export default function MusikProvider({ children }) {
     return () => { Object.entries(on).forEach(([k, f]) => a.removeEventListener(k, f)); a.pause(); };
   }, []);
 
-  // ----- tanda body saat ada lagu, supaya konten tidak tertutup mini player -----
-  useEffect(() => {
-    document.body.dataset.player = track ? "1" : "0";
-  }, [track]);
+  // ----- tanda body: konten tidak tertutup mini player -----
+  useEffect(() => { document.body.dataset.player = track ? "1" : "0"; }, [track]);
 
   // ----- riwayat: lagu yang diputar masuk ke atas -----
   useEffect(() => {
@@ -138,7 +152,6 @@ export default function MusikProvider({ children }) {
     const a = audio.current;
     if (!t) return;
     if (t.src === "yt") {
-      // Video: audio dihentikan dulu, pemutar YouTube yang jalan
       a.pause();
       a.removeAttribute("src");
       a.load();
@@ -146,7 +159,6 @@ export default function MusikProvider({ children }) {
       setPosisi(0);
       setDurasi(0);
     } else {
-      // Audio: pemutar YouTube dilepas, audio HTML5 yang jalan
       a.src = t.audio;
       a.play().catch(() => {});
       setPosisi(0);
@@ -156,15 +168,66 @@ export default function MusikProvider({ children }) {
     sinkronMedia(t);
   }
 
+  // Cari lagu AUDIO dengan judul yang sama di antrian (pengganti video yang tidak bisa diputar)
+  function cariPengganti(t) {
+    if (!t) return null;
+    const k = normJudul(t.nama);
+    return queueRef.current.find((x) => x.src === "audius" && normJudul(x.nama) === k) || null;
+  }
+
   function putar(daftar, i) {
+    const t = daftar[i];
+    if (t?.src === "yt" && blokir.includes(t.ytId)) {
+      const pengganti = cariPengganti(t);
+      toast("Video ini tidak bisa diputar di dalam aplikasi, coba lagu AUDIO-nya");
+      if (pengganti) {
+        queueRef.current = daftar;
+        idxRef.current = daftar.indexOf(pengganti);
+        mulai(pengganti);
+      }
+      return;
+    }
     queueRef.current = daftar;
     idxRef.current = i;
-    mulai(daftar[i]);
+    mulai(t);
+  }
+
+  // Dipanggil saat YouTube melaporkan video tidak bisa di-embed (101 / 150 / dll)
+  function tanganiYT() {
+    const t = trackRef.current;
+    if (!t || t.src !== "yt") return;
+    setBlokir((b) => (b.includes(t.ytId) ? b : [...b, t.ytId]));
+    const pengganti = cariPengganti(t);
+    if (pengganti) {
+      toast("Video ini tidak bisa diputar di dalam aplikasi, coba lagu AUDIO-nya");
+      idxRef.current = queueRef.current.indexOf(pengganti);
+      mulai(pengganti);
+    } else {
+      toast("Video ini tidak bisa diputar di dalam aplikasi");
+      berhenti();
+    }
+  }
+  tanganiYTRef.current = tanganiYT;
+
+  // Terima laporan error dari iframe YouTube (hanya dari domain YouTube)
+  useEffect(() => {
+    function onMsg(e) {
+      if (!String(e.origin || "").includes("youtube")) return;
+      let d = e.data;
+      if (typeof d === "string") { try { d = JSON.parse(d); } catch (err) { return; } }
+      if (d && d.event === "onError") tanganiYTRef.current();
+    }
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  function kirimListening() {
+    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening" }), "*");
   }
 
   function toggle() {
-    if (!track) return;
-    if (track.src === "yt") {
+    if (!trackRef.current) return;
+    if (trackRef.current.src === "yt") {
       const fungsi = main ? "pauseVideo" : "playVideo";
       frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: fungsi, args: [] }), "*");
       setMain(!main);
@@ -189,7 +252,7 @@ export default function MusikProvider({ children }) {
   function next() {
     const q = queueRef.current;
     if (!q.length) return;
-    if (repeatRef.current === "one" && track?.src !== "yt") {
+    if (repeatRef.current === "one" && trackRef.current?.src !== "yt") {
       audio.current.currentTime = 0;
       audio.current.play().catch(() => {});
       return;
@@ -211,7 +274,7 @@ export default function MusikProvider({ children }) {
 
   function prev() {
     const q = queueRef.current;
-    if (track?.src !== "yt" && audio.current.currentTime > 3) {
+    if (trackRef.current?.src !== "yt" && audio.current.currentTime > 3) {
       audio.current.currentTime = 0;
       return;
     }
@@ -223,7 +286,7 @@ export default function MusikProvider({ children }) {
   }
 
   function seek(detik) {
-    if (track?.src === "yt" || !track) return;
+    if (!trackRef.current || trackRef.current.src === "yt") return;
     audio.current.currentTime = detik;
     setPosisi(detik);
   }
@@ -246,9 +309,8 @@ export default function MusikProvider({ children }) {
     setSuka((s) => (s.some((x) => x.key === t.key) ? s.filter((x) => x.key !== t.key) : [t, ...s]));
   }
 
-  // Audio dan video tidak boleh bunyi bersamaan: sudah diatur di mulai()
   const nilai = {
-    track, main, posisi, durasi, full, shuffle, repeat, suka, riwayat,
+    track, main, posisi, durasi, full, shuffle, repeat, suka, riwayat, blokir,
     putar, toggle, next, prev, seek, berhenti, toggleShuffle, cycleRepeat,
     sudahSuka, toggleSuka,
     bukaFull: () => setFull(true), tutupFull: () => setFull(false),
@@ -258,7 +320,6 @@ export default function MusikProvider({ children }) {
   return (
     <Ctx.Provider value={nilai}>
       {children}
-      {/* Pemutar YouTube: satu iframe saja, posisinya berubah sesuai mode */}
       {track && yt ? (
         <div className={"mus-yt " + (full ? "mus-yt-full" : "mus-yt-mini")}>
           <iframe
@@ -268,6 +329,7 @@ export default function MusikProvider({ children }) {
             src={`https://www.youtube.com/embed/${encodeURIComponent(track.ytId)}?autoplay=1&enablejsapi=1&rel=0`}
             allow="autoplay; encrypted-media; picture-in-picture"
             allowFullScreen
+            onLoad={kirimListening}
           />
         </div>
       ) : null}
@@ -282,11 +344,10 @@ function MiniPlayer() {
   const m = useMusik();
   const t = m.track;
   const persen = m.durasi ? Math.min(100, (m.posisi / m.durasi) * 100) : 0;
-  const cover = t.src === "yt" ? (t.sampul || "") : t.sampul;
   return (
     <div className="mus-mini">
       <div className="mus-mini-main" onClick={m.bukaFull} role="button" aria-label="Buka pemutar">
-        {cover ? <img src={cover} alt="" /> : <div className="mus-mini-kosong" />}
+        {t.sampul ? <img src={t.sampul} alt="" /> : <div className="mus-mini-kosong" />}
         <div className="mus-mini-info">
           <b>{t.nama}</b>
           <span>{t.artis}{t.src === "yt" ? " · Video" : ""}</span>
@@ -303,7 +364,7 @@ function MiniPlayer() {
   );
 }
 
-// ===== Full player: cover besar dan latar blur =====
+// ===== Full player =====
 function FullPlayer() {
   const m = useMusik();
   const t = m.track;
