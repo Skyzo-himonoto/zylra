@@ -481,3 +481,14 @@ body[data-musik="1"] .mus-konten .mus-page { padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .mus-topbar, .mus-konten, .mus-bottom { animation: none !important; }
 }
+
+/* Halaman /musik selalu gelap: variabel warna dibalik supaya teks tetap terbaca */
+body[data-musik="1"] {
+  --ink: #f4f4f4;
+  --bg: #0a0a0a;
+  --card: #121212;
+  --card2: #1a1a1a;
+  --line: rgba(255,255,255,0.1);
+  --tint: #1f1f1f;
+  --muted: #9ca3af;
+}

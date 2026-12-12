@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import MusikPage from "../../components/MusikPage";
+import BerandaMusik from "../../components/BerandaMusik";
 import Toast from "../../components/Toast";
 import Icon from "../../components/Icon";
 
@@ -72,7 +72,7 @@ export default function Musik() {
 
       <main className="mus-konten">
         {tab === "beranda" ? (
-          <MusikPage />
+          <BerandaMusik />
         ) : (
           <div className="fitur-card">
             <div className="eyebrow">{TAB.find((x) => x.k === tab)?.t}</div>

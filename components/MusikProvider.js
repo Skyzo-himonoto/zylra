@@ -71,6 +71,28 @@ export function useMusik() { return useContext(Ctx); }
 
 const KEY_SUKA = "zylra-suka";
 const KEY_RIWAYAT = "zylra-riwayat";
+const KEY_LOG = "zylra-log";
+const KEY_OBOR = "zylra-obor";
+
+// Tanggal WIB "YYYY-MM-DD" dari timestamp
+export const hariWIB = (ts = Date.now()) => new Date(ts + 7 * 3600000).toISOString().slice(0, 10);
+
+// Catat satu lagu yang mulai diputar + perbarui hitungan Obor (hari beruntun)
+function catatLog(t) {
+  try {
+    const now = Date.now();
+    const log = JSON.parse(localStorage.getItem(KEY_LOG) || "[]");
+    log.push({ t: now, key: t.key, src: t.src, aid: t.aid || null, ytId: t.ytId || null, nama: t.nama, artis: t.artis, sampul: t.sampul, durasi: t.durasi || 0, audio: t.audio || null });
+    localStorage.setItem(KEY_LOG, JSON.stringify(log.slice(-1500)));
+
+    const obor = JSON.parse(localStorage.getItem(KEY_OBOR) || '{"hitung":0,"hari":null}');
+    const hariIni = hariWIB(now);
+    if (obor.hari !== hariIni) {
+      localStorage.setItem(KEY_OBOR, JSON.stringify({ hitung: (obor.hitung || 0) + 1, hari: hariIni }));
+    }
+    window.dispatchEvent(new Event("zylra-log"));
+  } catch (e) {}
+}
 const normJudul = (s) => bersihkan(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export default function MusikProvider({ children }) {
@@ -166,6 +188,7 @@ export default function MusikProvider({ children }) {
     }
     setTrack(t);
     sinkronMedia(t);
+    catatLog(t);
   }
 
   // Cari lagu AUDIO dengan judul yang sama di antrian (pengganti video yang tidak bisa diputar)
