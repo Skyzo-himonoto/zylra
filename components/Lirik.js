@@ -8,7 +8,7 @@ function parseLrc(lrc) {
   for (const baris of String(lrc || "").split("\n")) {
     const m = baris.match(/^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)$/);
     if (!m) continue;
-    const teks = m[4].trim();
+    const teks = m[4].replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
     if (!teks) continue;
     const ms = m[3] ? Number(m[3].padEnd(3, "0")) : 0;
     hasil.push({ t: Number(m[1]) * 60 + Number(m[2]) + ms / 1000, teks });

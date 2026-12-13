@@ -104,11 +104,15 @@ export default function MusikPage() {
         cover: j.cover,
         youtube_url: `https://www.youtube.com/watch?v=${j.videoId}`,
       });
-      if (error) throw new Error(error.code === "23505" ? "Video ini sudah ada" : "Gagal menyimpan. Pastikan akun kamu admin.");
+      if (error) {
+        console.error("Supabase insert youtube_lagu gagal:", error);
+        throw new Error(error.code === "23505" ? "Video ini sudah ada" : "Gagal menyimpan: " + (error.message || "kesalahan database"));
+      }
       toast("Video ditambahkan");
       setYtLink("");
       muatYt();
     } catch (e) {
+      console.error("Tambah video admin gagal:", e);
       toast(e.message || "Gagal menambahkan video");
     } finally {
       setYtSibuk(false);

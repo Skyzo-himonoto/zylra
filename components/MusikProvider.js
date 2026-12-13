@@ -138,7 +138,8 @@ export default function MusikProvider({ children }) {
   const [suka, setSuka] = useState([]);
   const [riwayat, setRiwayat] = useState([]);
   const [blokir, setBlokir] = useState([]);
-  const [mode, setMode] = useState("video");
+  const [mode, setMode] = useState("audio");
+  const [ytSiap, setYtSiap] = useState(false);
 
   // ----- muat & simpan -----
   useEffect(() => {
@@ -218,6 +219,7 @@ export default function MusikProvider({ children }) {
     const a = audio.current;
     if (!t) return;
     if (t.src === "yt") {
+      setYtSiap(false);
       a.pause();
       a.removeAttribute("src");
       a.load();
@@ -284,6 +286,9 @@ export default function MusikProvider({ children }) {
       let d = e.data;
       if (typeof d === "string") { try { d = JSON.parse(d); } catch (err) { return; } }
       if (!d) return;
+      if (window.localStorage.getItem("zylra-debug") === "1") console.log("[yt]", d.event, d.info ?? "", d.data ?? "");
+      if (d.event === "onReady") setYtSiap(true);
+      if (d.event === "onStateChange" && [1, 2, 3, 5].includes(d.info)) setYtSiap(true);
       if (d.event === "onError") tanganiYTRef.current();
       if (d.event === "onStateChange") {
         if (d.info === 1) { setMain(true); setMemuat(false); }
@@ -413,7 +418,7 @@ export default function MusikProvider({ children }) {
     try { localStorage.setItem(KEY_MODE, baru); } catch (e) {}
   }
   const punyaVideo = !!track && (track.src === "yt" || track.src === "local");
-  const modeAktif = punyaVideo ? mode : "audio";
+  const modeAktif = track?.src === "yt" ? "video" : punyaVideo ? mode : "audio";
 
   const nilai = {
     track, main, memuat, posisi, durasi, full, shuffle, repeat, suka, riwayat, blokir,
@@ -425,6 +430,7 @@ export default function MusikProvider({ children }) {
   };
 
   const yt = track?.src === "yt";
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
   const lokal = track?.src === "local";
   return (
     <Ctx.Provider value={nilai}>
@@ -432,20 +438,28 @@ export default function MusikProvider({ children }) {
 
       {/* Lagu YouTube (Opsi B): satu iframe resmi, disembunyikan saat mode Audio */}
       {track && yt ? (
-        <div className={"mus-yt " + (!full ? "mus-yt-mini" : modeAktif === "video" ? "mus-yt-full" : "mus-yt-hidden")}>
+        <div
+          className={"mus-yt " + (!full ? "mus-yt-mini" : modeAktif === "video" ? "mus-yt-full" : "mus-yt-hidden")}
+          style={{ background: "transparent", opacity: 1, display: modeAktif === "video" || !full ? "block" : "none", minHeight: full && modeAktif === "video" ? 200 : undefined }}
+        >
           <iframe
             ref={frame}
             key={track.ytId}
             title={track.nama}
-            src={`https://www.youtube.com/embed/${encodeURIComponent(track.ytId)}?autoplay=1&enablejsapi=1&controls=0&modestbranding=1&rel=0&fs=0&disablekb=1&playsinline=1&iv_load_policy=3`}
+            src={`https://www.youtube.com/embed/${encodeURIComponent(track.ytId)}?autoplay=1&enablejsapi=1&origin=${encodeURIComponent(origin)}&controls=0&modestbranding=1&rel=0&fs=0&disablekb=1&playsinline=1&iv_load_policy=3`}
             allow="autoplay; encrypted-media; picture-in-picture"
             onLoad={kirimListening}
+            style={{ width: "100%", height: "100%", minHeight: 200, border: 0, display: "block", opacity: 1, background: "transparent" }}
           />
+          {full && modeAktif === "video" && !ytSiap ? (
+            <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#cfd3da", fontSize: 14, zIndex: 3, pointerEvents: "none" }}>
+              Memuat video...
+            </div>
+          ) : null}
           <div className="mus-yt-klik" onClick={toggle} role="presentation" />
         </div>
       ) : null}
 
-      {/* Lagu Zylra (Opsi A): <video> ikut waktu <audio>, dibisukan supaya tidak dobel suara */}
       {track && lokal ? (
         <div className={"mus-yt " + (full && modeAktif === "video" ? "mus-yt-full" : "mus-yt-hidden")}>
           <video
@@ -502,6 +516,7 @@ function FullPlayer() {
   const sisa = Math.max(0, (m.durasi || 0) - pos);
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
   const segeraHadir = () => toast("Segera hadir di langkah berikutnya");
+  const yt = t.src === "yt";
   const videoAktif = m.punyaVideo && m.mode === "video";
 
   return (
@@ -526,7 +541,7 @@ function FullPlayer() {
 
       <div className="fp-toggle">
         <div className="fp-toggle-pill">
-          <button className={m.mode === "audio" ? "aktif" : ""} onClick={() => m.pilihMode("audio")}>Audio</button>
+          <button className={m.mode === "audio" ? "aktif" : ""} onClick={() => m.pilihMode("audio")} disabled={yt}>Audio</button>
           <button className={m.mode === "video" ? "aktif" : ""} onClick={() => m.pilihMode("video")} disabled={!m.punyaVideo}>Video</button>
         </div>
       </div>
