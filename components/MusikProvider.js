@@ -142,8 +142,11 @@ export default function MusikProvider({ children }) {
   const [mode, setMode] = useState("audio");
   const [ytSiap, setYtSiap] = useState(false);
   const [volume, setVolumeState] = useState(80);
+  const [miniAktif, setMiniAktif] = useState(false);
   const volumeRef = useRef(80);
   const pathname = usePathname();
+  const posisiRef = useRef(0);
+  const resumeRef = useRef(0);
 
   // ----- muat & simpan -----
   useEffect(() => {
@@ -224,6 +227,7 @@ export default function MusikProvider({ children }) {
     if (!t) return;
     if (t.src === "yt") {
       setYtSiap(false);
+      resumeRef.current = 0;
       a.pause();
       a.removeAttribute("src");
       a.load();
@@ -294,6 +298,10 @@ export default function MusikProvider({ children }) {
       if (window.localStorage.getItem("zylra-debug") === "1") console.log("[yt]", d.event, d.info ?? "", d.data ?? "");
       if (d.event === "onReady") {
         setYtSiap(true);
+        if (resumeRef.current > 0) {
+          frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [resumeRef.current, true] }), "*");
+          resumeRef.current = 0;
+        }
         frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [volumeRef.current] }), "*");
       }
       if (d.event === "onStateChange" && [1, 2, 3, 5].includes(d.info)) setYtSiap(true);
@@ -320,6 +328,8 @@ export default function MusikProvider({ children }) {
     frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening" }), "*");
   }
 
+  posisiRef.current = posisi;
+
   function toggle() {
     const t = trackRef.current;
     if (!t) return;
@@ -341,6 +351,7 @@ export default function MusikProvider({ children }) {
     queueRef.current = [];
     idxRef.current = -1;
     setTrack(null);
+    setMiniAktif(false);
     setMain(false);
     setMemuat(false);
     setFull(false);
@@ -437,12 +448,12 @@ export default function MusikProvider({ children }) {
   }
 
   // Posisi iframe YouTube: satu elemen yang sama, hanya gayanya yang berubah (tidak reload)
-  const bawahMini = pathname === "/musik" ? 82 : 10;
+  // Satu iframe untuk semua tampilan: hanya gayanya yang berubah, tidak reload
   const gayaHost = !full
-    ? { left: 20, right: "auto", top: "auto", bottom: bawahMini + 9, width: 48, height: 48, borderRadius: 10, boxShadow: "none", zIndex: 96 }
+    ? { left: 20, right: "auto", top: "calc(62px + env(safe-area-inset-top, 0px))", bottom: "auto", width: 120, height: 68, borderRadius: 12, boxShadow: "none", zIndex: 81 }
     : modeAktif === "video"
       ? { left: 0, right: 0, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "100%", height: "min(56.25vw, 38vh)", minHeight: 200, borderRadius: 0, boxShadow: "none", zIndex: 120 }
-      : { left: 20, right: "auto", top: "auto", bottom: 12, width: 120, height: 68, borderRadius: 10, boxShadow: "0 10px 26px rgba(0,0,0,0.35)", zIndex: 120 };
+      : { left: 20, right: "auto", top: "auto", bottom: 12, width: 120, height: 68, borderRadius: 12, boxShadow: "0 10px 26px rgba(0,0,0,0.35)", zIndex: 120 };
 
   const nilai = {
     track, main, memuat, posisi, durasi, full, shuffle, repeat, suka, riwayat, blokir,
@@ -450,7 +461,12 @@ export default function MusikProvider({ children }) {
     putar, toggle, next, prev, seek, berhenti, toggleShuffle, cycleRepeat,
     sudahSuka, toggleSuka,
     antrian: queueRef.current, indeks: idxRef.current,
-    bukaFull: () => setFull(true), tutupFull: () => setFull(false),
+    bukaFull: () => setFull(true),
+    tutupFull: () => {
+      if (trackRef.current) setMiniAktif(true);
+      if (t?.src === "yt") { resumeRef.current = posisiRef.current; setMain(false); }
+      setFull(false);
+    },
   };
 
   const yt = track?.src === "yt";
@@ -461,8 +477,8 @@ export default function MusikProvider({ children }) {
       {children}
 
       {/* Lagu YouTube (Opsi B): satu iframe resmi, disembunyikan saat mode Audio */}
-      {track && yt ? (
-        <div className="mus-yt" style={{ ...gayaHost, background: "transparent" }}>
+      {track && yt && (full || miniAktif) ? (
+        <div className="mus-yt" style={{ ...gayaHost, background: "#000" }}>
           <iframe
             ref={frame}
             key={track.ytId}
@@ -470,14 +486,13 @@ export default function MusikProvider({ children }) {
             src={`https://www.youtube.com/embed/${encodeURIComponent(track.ytId)}?autoplay=1&enablejsapi=1&origin=${encodeURIComponent(origin)}&controls=0&modestbranding=1&rel=0&fs=0&disablekb=1&playsinline=1&iv_load_policy=3`}
             allow="autoplay; encrypted-media; picture-in-picture"
             onLoad={kirimListening}
-            style={{ width: "100%", height: "100%", minHeight: 0, border: 0, display: "block", opacity: 1, background: "transparent" }}
+            style={{ width: "100%", height: "100%", minHeight: 0, border: 0, display: "block", opacity: 1, pointerEvents: "auto", background: "#000" }}
           />
           {full && modeAktif === "video" && !ytSiap ? (
             <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#cfd3da", fontSize: 14, zIndex: 3, pointerEvents: "none" }}>
               Memuat video...
             </div>
           ) : null}
-          <div className="mus-yt-klik" onClick={toggle} role="presentation" />
         </div>
       ) : null}
 
@@ -496,33 +511,119 @@ export default function MusikProvider({ children }) {
         </div>
       ) : null}
 
-      {track && !full ? <MiniPlayer /> : null}
+      {track && !full && miniAktif ? <MiniPlayer /> : null}
       {track && full ? <FullPlayer /> : null}
     </Ctx.Provider>
   );
 }
 
-// ===== Mini player: bar kecil di bawah. Untuk lagu YouTube, iframe docked di slot cover (bukan mengambang) =====
+// ===== Mini player atas: 72px, background cover diblur + redup, lirik 2 baris, tanpa iframe =====
+function parseLrcMini(lrc) {
+  const hasil = [];
+  for (const baris of String(lrc || "").split("\n")) {
+    const m = baris.match(/^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)$/);
+    if (!m) continue;
+    const teks = m[4].replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
+    if (!teks) continue;
+    const ms = m[3] ? Number(m[3].padEnd(3, "0")) : 0;
+    hasil.push({ t: Number(m[1]) * 60 + Number(m[2]) + ms / 1000, teks });
+  }
+  return hasil.sort((x, y) => x.t - y.t);
+}
+
+function MiniLirik({ judul, artis, durasi, posisi }) {
+  const [baris, setBaris] = useState(null);
+  useEffect(() => {
+    let batal = false;
+    setBaris(null);
+    const qs = new URLSearchParams({ artist: artis || "", track: judul || "" });
+    if (durasi) qs.set("duration", String(Math.round(durasi)));
+    fetch(`/api/lirik?${qs}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => { if (!batal) setBaris(parseLrcMini(j.synced)); })
+      .catch(() => { if (!batal) setBaris([]); });
+    return () => { batal = true; };
+  }, [judul, artis]);
+
+  const gaya = { fontSize: 11, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
+  if (baris === null) return <div style={{ ...gaya, color: "rgba(255,255,255,0.5)" }}>Memuat lirik…</div>;
+  if (!baris.length) return <div style={{ ...gaya, color: "rgba(255,255,255,0.5)" }}>Lirik tidak tersedia</div>;
+
+  let i = -1;
+  for (let k = 0; k < baris.length; k++) {
+    if (posisi + 0.2 >= baris[k].t) i = k;
+    else break;
+  }
+  const satu = i >= 0 ? baris[i].teks : "♪";
+  const dua = i + 1 < baris.length ? baris[i + 1].teks : "";
+  return (
+    <div>
+      <div key={"a" + i} style={{ ...gaya, color: "#ffffff", fontWeight: 700 }}>{satu}</div>
+      <div style={{ ...gaya, color: "rgba(255,255,255,0.55)" }}>{dua || "\u00a0"}</div>
+    </div>
+  );
+}
+
 function MiniPlayer() {
   const m = useMusik();
   const t = m.track;
+  const yt = t.src === "yt";
   const persen = m.durasi ? Math.min(100, (m.posisi / m.durasi) * 100) : 0;
+  const gaya = {
+    position: "fixed",
+    top: "calc(60px + env(safe-area-inset-top, 0px))",
+    bottom: "auto",
+    left: 10,
+    right: 10,
+    height: 72,
+    zIndex: 80,
+    margin: 0,
+    padding: 0,
+    borderRadius: 18,
+    overflow: "hidden",
+    background: "#0d0d0d",
+    border: "1px solid rgba(255,255,255,0.08)",
+    boxShadow: "0 10px 26px rgba(0,0,0,0.4)",
+    animation: "none",
+  };
   return (
-    <div className="mus-mini">
-      <div className="mus-mini-main" onClick={m.bukaFull} role="button" aria-label="Buka pemutar">
-        {t.src === "yt" || !t.sampul ? <div className="mus-mini-kosong" /> : <img src={t.sampul} alt="" />}
-        <div className="mus-mini-info">
-          <b>{t.nama}</b>
-          <span>{t.artis}{t.src === "yt" ? " · Video" : ""}</span>
+    <div className="mus-mini" style={gaya}>
+      {/* Latar bar: cover diblur, hanya sebagai latar di belakang teks */}
+      <div aria-hidden="true" style={{
+        position: "absolute", inset: -24,
+        backgroundImage: t.sampul ? `url("${t.sampul}")` : "none",
+        backgroundSize: "cover", backgroundPosition: "center",
+        filter: "blur(22px) saturate(1.1)", opacity: 0.35,
+      }} />
+
+      <div style={{ position: "relative", height: "100%", display: "flex", alignItems: "center", gap: 8, padding: "2px 6px 8px 10px", boxSizing: "border-box" }}>
+        {/* KIRI: slot 120x68. Untuk YouTube, iframe asli terlihat di atas slot ini. Untuk Audius/Zylra: cover diblur. */}
+        <div onClick={m.bukaFull} role="button" aria-label="Buka pemutar" style={{ width: 120, height: 68, flexShrink: 0, borderRadius: 12, overflow: "hidden", background: "#000", position: "relative", cursor: "pointer" }}>
+          {!yt && t.sampul ? (
+            <div aria-hidden="true" style={{ position: "absolute", inset: -10, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(10px)" }} />
+          ) : null}
+        </div>
+
+        {/* TENGAH: judul, artis, lirik 2 baris */}
+        <div onClick={m.bukaFull} style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", cursor: "pointer" }}>
+          <b style={{ fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "#ffffff" }}>{t.nama}</b>
+          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.artis}{yt ? " · Video" : ""}</span>
+          <MiniLirik judul={t.nama} artis={t.artis} durasi={m.durasi} posisi={m.posisi} />
+        </div>
+
+        {/* KANAN: kontrol putih, tidak menutupi player */}
+        <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
+          <button onClick={m.prev} aria-label="Sebelumnya" style={{ color: "#ffffff", background: "transparent", width: 28, height: 44, padding: 0 }}><Ikon n="prev" size={18} /></button>
+          <button onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"} style={{ color: "#ffffff", background: "transparent", width: 32, height: 44, padding: 0 }}><Ikon n={m.main ? "pause" : "play"} size={22} /></button>
+          <button onClick={m.next} aria-label="Berikutnya" style={{ color: "#ffffff", background: "transparent", width: 28, height: 44, padding: 0 }}><Ikon n="next" size={18} /></button>
+          <button onClick={m.berhenti} aria-label="Tutup" style={{ color: "rgba(255,255,255,0.8)", background: "transparent", width: 24, height: 44, padding: 0 }}><Ikon n="close" size={14} /></button>
         </div>
       </div>
-      <div className="mus-mini-kontrol">
-        <button onClick={m.prev} aria-label="Sebelumnya"><Ikon n="prev" /></button>
-        <button onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"}><Ikon n={m.main ? "pause" : "play"} size={24} /></button>
-        <button onClick={m.next} aria-label="Berikutnya"><Ikon n="next" /></button>
-        <button onClick={m.berhenti} aria-label="Tutup"><Ikon n="close" size={18} /></button>
+
+      {/* BAWAH: progress tipis */}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, background: "rgba(255,255,255,0.12)" }}>
+        <i style={{ display: "block", height: "100%", width: persen + "%", background: "#1ed760", transition: "width .25s linear" }} />
       </div>
-      <div className="mus-mini-bar"><i style={{ width: persen + "%" }} /></div>
     </div>
   );
 }
@@ -622,7 +723,7 @@ function FullPlayer() {
         />
       </div>
 
-      <button className="fp-berikut" onClick={segeraHadir} style={{ marginBottom: yt && !videoAktif ? 84 : 0 }}>
+      <button className="fp-berikut" onClick={segeraHadir} style={{ marginBottom: yt && !videoAktif ? 112 : 0 }}>
         {berikut?.sampul ? <img src={berikut.sampul} alt="" /> : <div className="fp-berikut-kosong" />}
         <div className="fp-berikut-teks">
           <small>Setelah ini</small>
