@@ -566,3 +566,120 @@ body[data-musik="1"] {
 /* ===== Video lokal Zylra + teks memuat ===== */
 .mus-vid { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
 .fp-memuat { font-size: 12px; color: #34d399; margin: 4px 0 0; }
+
+/* =====================================================================
+   DESAIN HALAMAN MUSIK (gaya Spotify, hanya CSS, logic tidak diubah)
+   Warna aksen hijau mengikuti Spotify. Latar gelap, kartu sedikit lebih terang.
+   ===================================================================== */
+body[data-musik="1"] {
+  --accent: #1ed760;
+  --accent-redup: rgba(30,215,96,0.14);
+  --surface: #161616;
+  --surface-2: #1e1e1e;
+  --garis: rgba(255,255,255,0.08);
+}
+
+.mus-shell {
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(30,215,96,0.12), transparent 60%),
+    #0a0a0a;
+}
+.mus-topbar {
+  background: rgba(10,10,10,0.72);
+  border-bottom: 1px solid var(--garis);
+}
+
+/* Judul halaman: tidak lagi huruf kapital berlebihan */
+.mus-eyebrow {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b3b3b3;
+}
+.mus-head { padding: 8px 2px 16px; }
+.mus-head h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.8px; }
+
+/* Pencarian: pill besar, fokus hijau */
+.mus-search input {
+  background: var(--surface);
+  border: 1px solid var(--garis);
+  border-radius: 999px;
+  padding-left: 48px;
+}
+.mus-search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-redup); }
+.mus-cari {
+  background: var(--accent);
+  color: #0a0a0a;
+  border-radius: 999px;
+  font-weight: 800;
+}
+.mus-cari:disabled { opacity: .5; }
+
+/* Chip filter */
+.mus-chip {
+  background: var(--surface);
+  border: 1px solid var(--garis);
+  border-radius: 999px;
+  font-weight: 600;
+}
+.mus-chip.aktif { background: var(--accent); color: #0a0a0a; border-color: transparent; }
+
+/* Kartu: satu radius, bayangan tipis, tanpa efek hover di semua kartu */
+.mus-kartu {
+  background: var(--surface);
+  border: 1px solid var(--garis);
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+/* Lagu Gw: sampul besar, judul besar, tombol hijau */
+.mus-gw { gap: 18px; }
+.mus-gw > img { width: 112px; height: 112px; border-radius: 14px; box-shadow: 0 14px 30px rgba(0,0,0,0.45); }
+.mus-gw-info b { font-size: 20px; letter-spacing: -0.2px; }
+.mus-tag { background: var(--accent); color: #0a0a0a; border-radius: 999px; padding: 3px 10px; letter-spacing: 0; text-transform: none; font-size: 11px; font-weight: 800; }
+.mus-tombol-putar { background: var(--accent); color: #0a0a0a; font-weight: 800; border-radius: 999px; }
+
+/* Kotak playlist */
+.mus-grid-pl { gap: 14px; }
+.mus-pl { background: var(--surface); border: 1px solid var(--garis); border-radius: 18px; }
+.mus-pl b { font-size: 15px; }
+.mus-pl-cover { border-radius: 12px; }
+
+/* Daftar lagu: baris rapi, sorot baris aktif dengan hijau */
+.mus-row { border-bottom: 1px solid var(--garis); border-radius: 0; }
+.mus-row.aktif { background: var(--accent-redup); border-radius: 12px; border-bottom-color: transparent; }
+.mus-row.aktif .mus-meta b { color: var(--accent); }
+.mus-cover { border-radius: 10px; }
+.mus-meta b { font-size: 15px; font-weight: 700; }
+.mus-meta span { color: #a7a7a7; }
+.mus-badge.aud { background: var(--accent-redup); color: var(--accent); border-radius: 6px; }
+.mus-badge.vid { background: rgba(239,68,68,0.14); color: #f87171; border-radius: 6px; }
+.mus-play { background: var(--accent); color: #0a0a0a; }
+.mus-suka.aktif { color: #ff4d8d; }
+
+/* Judul bagian daftar */
+.mus-grup-judul { font-size: 15px; font-weight: 800; color: #f5f5f5; text-transform: none; letter-spacing: -0.2px; margin: 16px 0 6px; }
+
+/* Kartu Import Spotify: sama gayanya, tombol hijau */
+.mus-impor-note { color: #a7a7a7; font-size: 13px; line-height: 1.5; }
+.mus-spot { border-bottom: 1px solid var(--garis); }
+.mus-spot img, .mus-spot .mus-spot-kosong { border-radius: 10px; }
+.mus-spot-link { background: transparent; border: 1px solid #4d4d4d; border-radius: 999px; color: #f5f5f5; font-weight: 700; }
+.mus-spot-link:hover { border-color: #f5f5f5; }
+
+/* Navbar bawah dan mini player: pill hijau */
+.mus-bnav.aktif .mus-bnav-pill { background: var(--accent-redup); color: var(--accent); }
+.mus-bnav.aktif { color: #f5f5f5; }
+body[data-musik="1"] .mus-mini { background: rgba(22,22,22,0.92); border: 1px solid var(--garis); border-radius: 16px; }
+.mus-mini-bar i { background: var(--accent); }
+
+/* Satu gerakan saat halaman dibuka saja (tidak ada animasi per kartu) */
+@media (prefers-reduced-motion: reduce) { .mus-konten, .mus-topbar, .mus-bottom { animation: none !important; } }
+
+/* ===== Lirik: satu baris aktif di bawah judul ===== */
+.lir-satu { font-size: 15px; line-height: 1.4; min-height: 42px; margin: 8px 0 12px; text-align: left; }
+.lir-aktif { color: #ffffff; font-weight: 700; font-size: 17px; animation: lirFade .35s ease both; }
+.lir-redup { color: rgba(255,255,255,0.45); }
+@keyframes lirFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lir-aktif { animation: none; } }

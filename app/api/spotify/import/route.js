@@ -66,6 +66,7 @@ async function ambilLagu(playlistId, token) {
         cover: t.album?.images?.[0]?.url || null,
         spotify_url: t.external_urls?.spotify || `https://open.spotify.com/track/${t.id}`,
         playlist_id: playlistId,
+        durasi_ms: t.duration_ms || null,
       });
     }
     if (!j.next) break;
@@ -90,7 +91,7 @@ async function cekAdmin(req) {
 
 export async function GET() {
   try {
-    const r = await fetch(`${SUPA}/rest/v1/spotify_lagu?select=spotify_track_id,judul,artis,cover,spotify_url&order=dibuat.desc&limit=300`, {
+    const r = await fetch(`${SUPA}/rest/v1/spotify_lagu?select=spotify_track_id,judul,artis,cover,spotify_url,durasi_ms&order=dibuat.desc&limit=300`, {
       headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` },
       cache: "no-store",
     });

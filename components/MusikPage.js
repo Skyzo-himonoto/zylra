@@ -57,6 +57,63 @@ export default function MusikPage() {
   const [sibuk, setSibuk] = useState(false);
   const [spotify, setSpotify] = useState([]);
   const [spotifyOk, setSpotifyOk] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [ytLink, setYtLink] = useState("");
+  const [ytSibuk, setYtSibuk] = useState(false);
+  const [ytList, setYtList] = useState([]);
+
+  async function muatYt() {
+    const { data, error } = await supabase
+      .from("youtube_lagu")
+      .select("video_id,judul,artis,cover,youtube_url")
+      .order("dibuat", { ascending: false });
+    if (!error && data) setYtList(data);
+  }
+
+  useEffect(() => {
+    muatYt();
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+      setIsAdmin(["admin", "sekretaris"].includes(p?.role));
+    })();
+  }, []);
+
+  // Ambil ID video dari link YouTube (tanpa memanggil API)
+  function idYt(input) {
+    const m = String(input || "").trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+
+  async function tambahYt() {
+    const link = ytLink.trim();
+    const id = idYt(link);
+    if (!id) return toast("Link YouTube tidak valid");
+    // Sudah ada di Supabase: pakai yang itu, jangan panggil YouTube lagi
+    if (ytList.some((x) => x.video_id === id)) return toast("Video ini sudah ada di daftar");
+    setYtSibuk(true);
+    try {
+      const r = await fetch(`/api/youtube-search?url=${encodeURIComponent(link)}`, { cache: "no-store" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || "Video tidak bisa ditambahkan");
+      const { error } = await supabase.from("youtube_lagu").insert({
+        video_id: j.videoId,
+        judul: j.judul,
+        artis: j.artis,
+        cover: j.cover,
+        youtube_url: `https://www.youtube.com/watch?v=${j.videoId}`,
+      });
+      if (error) throw new Error(error.code === "23505" ? "Video ini sudah ada" : "Gagal menyimpan. Pastikan akun kamu admin.");
+      toast("Video ditambahkan");
+      setYtLink("");
+      muatYt();
+    } catch (e) {
+      toast(e.message || "Gagal menambahkan video");
+    } finally {
+      setYtSibuk(false);
+    }
+  }
 
   // Status login Spotify + pesan hasil dari callback (?spotify=ok / gagal)
   useEffect(() => {
@@ -208,6 +265,7 @@ export default function MusikPage() {
         .mus-spot-info b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .mus-spot-info span { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .mus-spot-link { flex-shrink: 0; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; }
+        .mus-spot-dur { font-size: 12px; color: var(--muted); flex-shrink: 0; min-width: 34px; text-align: right; }
         .mus-impor-note { font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
         .mus-grup-judul { font-size: 12px; font-weight: 700; color: var(--muted); margin: 12px 0 4px; letter-spacing: .4px; }
         @media (max-width: 400px) {
@@ -248,6 +306,31 @@ export default function MusikPage() {
       </div>
 
       {!q ? (
+        <section className="mus-kartu">
+          <div className="mus-eyebrow">Video dari admin</div>
+          <p className="mus-impor-note">Video YouTube milik kamu sendiri. Diputar lewat pemutar YouTube resmi, bisa Audio atau Video.</p>
+          {isAdmin ? (
+            <form className="mus-search mus-search-impor" onSubmit={(e) => { e.preventDefault(); tambahYt(); }}>
+              <input
+                value={ytLink}
+                onChange={(e) => setYtLink(e.target.value)}
+                placeholder="Tempel link YouTube"
+                maxLength={300}
+                autoComplete="off"
+              />
+              <button type="submit" className="mus-cari" disabled={ytSibuk}>{ytSibuk ? "..." : "Tambah"}</button>
+            </form>
+          ) : null}
+          {ytList.length ? (
+            <Daftar
+              lagu={ytList.map((x) => normYT({ id: x.video_id, title: x.judul, channel: x.artis, thumb: x.cover }))}
+              queue={ytList.map((x) => normYT({ id: x.video_id, title: x.judul, channel: x.artis, thumb: x.cover }))}
+            />
+          ) : <div className="mus-kosong">Belum ada video.</div>}
+        </section>
+      ) : null}
+
+      {!q ? (
         <section className="mus-kartu mus-impor">
           <div className="mus-eyebrow">Import dari Spotify</div>
           {!spotifyOk ? (
@@ -279,6 +362,7 @@ export default function MusikPage() {
                     <b>{t.judul}</b>
                     <span>{t.artis}</span>
                   </div>
+                  {t.durasi_ms ? <span className="mus-spot-dur">{fmtDur(t.durasi_ms / 1000)}</span> : null}
                   <a className="mus-spot-link" href={t.spotify_url} target="_blank" rel="noopener noreferrer">Buka di Spotify</a>
                 </div>
               ))}

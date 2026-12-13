@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { toast } from "../lib/toast";
+import Lirik from "./Lirik";
 
 // ===== Konstanta & normalisasi =====
 export const H = "https://discoveryprovider.audius.co";
@@ -540,7 +541,7 @@ function FullPlayer() {
           <Ikon n="heart" size={24} />
         </button>
       </div>
-      <div className="fp-lirik-baris">Lirik belum tersedia</div>
+      <Lirik judul={t.nama} artis={t.artis} durasi={m.durasi} posisi={m.posisi} />
       {m.memuat ? <div className="fp-memuat">Mengambil audio...</div> : null}
 
       <div className="fp-progres">
