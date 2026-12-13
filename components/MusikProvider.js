@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { createPortal } from "react-dom";
 import { toast } from "../lib/toast";
 import Lirik from "./Lirik";
 
@@ -146,6 +147,11 @@ export default function MusikProvider({ children }) {
   const volumeRef = useRef(80);
   const pathname = usePathname();
   const posisiRef = useRef(0);
+  useEffect(() => {
+    if (window.__zylraProviderAktif) console.warn("MusikProvider terpasang lebih dari sekali. Pastikan hanya ada di app/layout.js.");
+    window.__zylraProviderAktif = true;
+    return () => { window.__zylraProviderAktif = false; };
+  }, []);
   const resumeRef = useRef(0);
 
   // ----- muat & simpan -----
@@ -450,7 +456,7 @@ export default function MusikProvider({ children }) {
   // Posisi iframe YouTube: satu elemen yang sama, hanya gayanya yang berubah (tidak reload)
   // Satu iframe untuk semua tampilan: hanya gayanya yang berubah, tidak reload
   const gayaHost = !full
-    ? { left: 20, right: "auto", top: "calc(62px + env(safe-area-inset-top, 0px))", bottom: "auto", width: 120, height: 68, borderRadius: 12, boxShadow: "none", zIndex: 81 }
+    ? { left: 20, right: "auto", top: "calc(62px + env(safe-area-inset-top, 0px))", bottom: "auto", width: 120, height: 68, borderRadius: 12, boxShadow: "none", zIndex: 91 }
     : modeAktif === "video"
       ? { left: 0, right: 0, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "100%", height: "min(56.25vw, 38vh)", minHeight: 200, borderRadius: 0, boxShadow: "none", zIndex: 120 }
       : { left: 20, right: "auto", top: "auto", bottom: 12, width: 120, height: 68, borderRadius: 12, boxShadow: "0 10px 26px rgba(0,0,0,0.35)", zIndex: 120 };
@@ -477,7 +483,7 @@ export default function MusikProvider({ children }) {
       {children}
 
       {/* Lagu YouTube (Opsi B): satu iframe resmi, disembunyikan saat mode Audio */}
-      {track && yt && (full || miniAktif) ? (
+      {track && yt && (full || miniAktif) && typeof document !== "undefined" ? createPortal(
         <div className="mus-yt" style={{ ...gayaHost, background: "#000" }}>
           <iframe
             ref={frame}
@@ -493,7 +499,8 @@ export default function MusikProvider({ children }) {
               Memuat video...
             </div>
           ) : null}
-        </div>
+        </div>,
+        document.body
       ) : null}
 
       {track && lokal ? (
@@ -511,7 +518,7 @@ export default function MusikProvider({ children }) {
         </div>
       ) : null}
 
-      {track && !full && miniAktif ? <MiniPlayer /> : null}
+      {track && !full && miniAktif && typeof document !== "undefined" ? createPortal(<MiniPlayer />, document.body) : null}
       {track && full ? <FullPlayer /> : null}
     </Ctx.Provider>
   );
@@ -576,7 +583,7 @@ function MiniPlayer() {
     left: 10,
     right: 10,
     height: 72,
-    zIndex: 80,
+    zIndex: 85,
     margin: 0,
     padding: 0,
     borderRadius: 18,
