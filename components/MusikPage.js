@@ -56,6 +56,31 @@ export default function MusikPage() {
   const [impor, setImpor] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [spotify, setSpotify] = useState([]);
+  const [spotifyOk, setSpotifyOk] = useState(false);
+
+  // Status login Spotify + pesan hasil dari callback (?spotify=ok / gagal)
+  useEffect(() => {
+    fetch("/api/spotify/status", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => setSpotifyOk(!!j.terhubung))
+      .catch(() => {});
+    const u = new URL(window.location.href);
+    const st = u.searchParams.get("spotify");
+    if (st) {
+      const alasan = u.searchParams.get("alasan");
+      const pesanGagal = {
+        ditolak: "Login Spotify dibatalkan",
+        state: "Sesi login Spotify tidak valid, coba lagi",
+        token: "Gagal menyambungkan Spotify, coba lagi",
+        config: "Spotify belum diatur di server",
+      };
+      if (st === "ok") { toast("Spotify tersambung"); setSpotifyOk(true); }
+      else toast(pesanGagal[alasan] || "Login Spotify gagal");
+      u.searchParams.delete("spotify");
+      u.searchParams.delete("alasan");
+      window.history.replaceState({}, "", u.pathname + (u.search || ""));
+    }
+  }, []);
 
   async function muatSpotify() {
     try {
@@ -225,17 +250,26 @@ export default function MusikPage() {
       {!q ? (
         <section className="mus-kartu mus-impor">
           <div className="mus-eyebrow">Import dari Spotify</div>
-          <p className="mus-impor-note">Hanya tampilan. Lagu tetap diputar di Spotify, bukan di Zylra. Playlist harus publik.</p>
-          <form className="mus-search mus-search-impor" onSubmit={(e) => { e.preventDefault(); importPlaylist(); }}>
-            <input
-              value={impor}
-              onChange={(e) => setImpor(e.target.value)}
-              placeholder="Tempel link playlist Spotify"
-              maxLength={300}
-              autoComplete="off"
-            />
-            <button type="submit" className="mus-cari" disabled={sibuk}>{sibuk ? "..." : "Import"}</button>
-          </form>
+          {!spotifyOk ? (
+            <>
+              <p className="mus-impor-note">Login dengan akun Spotify kamu dulu. Playlist publik dan playlist milik kamu bisa diimport. Lagu tetap diputar di Spotify, bukan di Zylra.</p>
+              <button className="mus-tombol-putar" onClick={() => { window.location.href = "/api/spotify/login"; }}>Login Spotify</button>
+            </>
+          ) : (
+            <>
+              <p className="mus-impor-note">Tersambung ke Spotify. Hanya tampilan, lagu tetap diputar di Spotify.</p>
+              <form className="mus-search mus-search-impor" onSubmit={(e) => { e.preventDefault(); importPlaylist(); }}>
+                <input
+                  value={impor}
+                  onChange={(e) => setImpor(e.target.value)}
+                  placeholder="Tempel link playlist Spotify"
+                  maxLength={300}
+                  autoComplete="off"
+                />
+                <button type="submit" className="mus-cari" disabled={sibuk}>{sibuk ? "..." : "Import"}</button>
+              </form>
+            </>
+          )}
           {spotify.length ? (
             <div style={{ marginTop: 10 }}>
               {spotify.map((t) => (

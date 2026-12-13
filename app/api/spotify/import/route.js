@@ -1,6 +1,7 @@
-// Import metadata playlist publik Spotify (judul, artis, cover, link Spotify) untuk tampilan saja.
-// Tidak ada audio Spotify yang diputar di Zylra, dan tidak ada pencarian ke YouTube / Audius.
+// Import metadata playlist Spotify (judul, artis, cover, link Spotify) untuk tampilan saja.
+// Memakai token login user (OAuth), bukan Client Credentials. Lagu tidak diputar di Zylra.
 import { NextResponse } from "next/server";
+import { tokenUser } from "../../../../lib/spotify-sesi";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,9 +10,7 @@ const SUPA = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ROLE_BOLEH = ["admin", "sekretaris"];
-const MAKS_HALAMAN = 5; // 5 x 100 = maksimal 500 lagu per import
-
-let tokenCache = { token: null, exp: 0 };
+const MAKS_HALAMAN = 5;
 
 class ErrorApp extends Error {
   constructor(status, kode, pesan) {
@@ -21,50 +20,44 @@ class ErrorApp extends Error {
   }
 }
 
-function balas(status, isi) {
-  return NextResponse.json(isi, { status, headers: { "Cache-Control": "no-store" } });
+function balas(status, isi, cookieBaru) {
+  const res = NextResponse.json(isi, { status, headers: { "Cache-Control": "no-store" } });
+  if (cookieBaru) {
+    const opsi = { httpOnly: true, secure: true, sameSite: "lax", path: "/" };
+    res.cookies.set("sp_access", cookieBaru.access, { ...opsi, maxAge: cookieBaru.exp });
+    res.cookies.set("sp_refresh", cookieBaru.refresh, { ...opsi, maxAge: 60 * 60 * 24 * 30 });
+  }
+  return res;
 }
 
-// Ambil token Spotify (Client Credentials). Secret dibaca dari env, tidak pernah ditulis di kode.
-async function tokenSpotify() {
-  if (tokenCache.token && Date.now() < tokenCache.exp - 60000) return tokenCache.token;
-  const id = process.env.SPOTIFY_CLIENT_ID;
-  const secret = process.env.SPOTIFY_CLIENT_SECRET;
-  if (!id || !secret) throw new ErrorApp(500, "config", "Kredensial Spotify belum diatur di server");
-
-  const r = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST",
-    headers: {
-      Authorization: "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"),
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-    cache: "no-store",
-  });
-  if (!r.ok) throw new ErrorApp(502, "token", "Token Spotify gagal dibuat. Cek Client ID dan Secret di Vercel.");
-  const j = await r.json();
-  tokenCache = { token: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
-  return tokenCache.token;
-}
-
-// Terima link https://open.spotify.com/playlist/ID?si=..., link berbahasa (/intl-id/playlist/ID), atau spotify:playlist:ID
 function idPlaylist(input) {
   const m = String(input || "").match(/playlist[\/:]([A-Za-z0-9]{22})/);
-  if (!m) throw new ErrorApp(400, "link", "Link playlist tidak valid. Contoh: https://open.spotify.com/playlist/xxxxxxxx");
+  if (!m) throw new ErrorApp(400, "link", "Link playlist tidak valid. Contoh: https://open.spotify.com/playlist/xxxxxxxxxxxxxxxxxxxxxx");
   return m[1];
 }
 
+// Spotify pernah mengganti nama endpoint playlist (tracks -> items), jadi dua-duanya dicoba
+async function ambilHalaman(playlistId, token, jalur, offset) {
+  const url = `https://api.spotify.com/v1/playlists/${playlistId}/${jalur}?limit=50&offset=${offset}`;
+  return fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+}
+
 async function ambilLagu(playlistId, token) {
+  let jalur = "items";
+  let r = await ambilHalaman(playlistId, token, jalur, 0);
+  if (r.status === 404 || r.status === 400) {
+    jalur = "tracks";
+    r = await ambilHalaman(playlistId, token, jalur, 0);
+  }
+  if (r.status === 404) throw new ErrorApp(404, "tidak_ada", "Playlist tidak ditemukan. Cek link-nya, atau akun Spotify ini tidak punya akses.");
+  if (r.status === 401 || r.status === 403) throw new ErrorApp(403, "akses", "Akun Spotify kamu tidak punya akses ke playlist ini.");
+  if (!r.ok) throw new ErrorApp(502, "spotify", "Spotify sedang bermasalah, coba lagi nanti.");
+
   const hasil = [];
   for (let h = 0; h < MAKS_HALAMAN; h++) {
-    const url = `https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=100&offset=${h * 100}`;
-    const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
-    if (r.status === 404) throw new ErrorApp(404, "tidak_ada", "Playlist tidak ditemukan. Link salah, atau playlist ini private.");
-    if (r.status === 401 || r.status === 403) throw new ErrorApp(403, "akses", "Spotify menolak akses ke playlist ini. Pastikan playlist-nya publik.");
-    if (!r.ok) throw new ErrorApp(502, "spotify", "Spotify sedang bermasalah, coba lagi nanti.");
-    const j = await r.json();
+    const j = h === 0 ? await r.json() : await (await ambilHalaman(playlistId, token, jalur, h * 50)).json();
     for (const it of j.items || []) {
-      const t = it.track;
+      const t = it.item || it.track;
       if (!t || !t.id || t.is_local || t.type === "episode") continue;
       hasil.push({
         spotify_track_id: t.id,
@@ -80,14 +73,11 @@ async function ambilLagu(playlistId, token) {
   return hasil;
 }
 
-// Hanya admin / sekretaris yang boleh import
+// Hanya admin / sekretaris yang boleh menulis ke database
 async function cekAdmin(req) {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) throw new ErrorApp(401, "login", "Login dulu untuk import playlist");
-  const u = await fetch(`${SUPA}/auth/v1/user`, {
-    headers: { apikey: ANON, Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
+  const u = await fetch(`${SUPA}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` }, cache: "no-store" });
   if (!u.ok) throw new ErrorApp(401, "login", "Sesi kamu habis, silakan login ulang");
   const user = await u.json();
   const p = await fetch(`${SUPA}/rest/v1/profiles?id=eq.${user.id}&select=role`, {
@@ -96,10 +86,8 @@ async function cekAdmin(req) {
   });
   const role = (await p.json())?.[0]?.role;
   if (!ROLE_BOLEH.includes(role)) throw new ErrorApp(403, "izin", "Hanya admin atau sekretaris yang bisa import playlist");
-  return user;
 }
 
-// GET: daftar lagu Spotify yang sudah diimport (untuk ditampilkan)
 export async function GET() {
   try {
     const r = await fetch(`${SUPA}/rest/v1/spotify_lagu?select=spotify_track_id,judul,artis,cover,spotify_url&order=dibuat.desc&limit=300`, {
@@ -113,15 +101,17 @@ export async function GET() {
   }
 }
 
-// POST { url }: import playlist publik ke tabel spotify_lagu (tanpa duplikat)
 export async function POST(req) {
   try {
     await cekAdmin(req);
     const body = await req.json().catch(() => ({}));
     const playlistId = idPlaylist(body.url);
-    const token = await tokenSpotify();
-    const lagu = await ambilLagu(playlistId, token);
-    if (!lagu.length) return balas(200, { ok: true, ditambahkan: 0, total: 0, message: "Playlist kosong atau hanya berisi episode / lagu lokal" });
+
+    const sesi = await tokenUser(req);
+    if (!sesi.token) throw new ErrorApp(401, "spotify_login", "Login Spotify dulu di halaman Musik");
+
+    const lagu = await ambilLagu(playlistId, sesi.token);
+    if (!lagu.length) return balas(200, { ok: true, ditambahkan: 0, total: 0, message: "Playlist kosong atau hanya berisi episode / lagu lokal" }, sesi.baru);
 
     const r = await fetch(`${SUPA}/rest/v1/spotify_lagu?on_conflict=spotify_track_id`, {
       method: "POST",
@@ -136,7 +126,7 @@ export async function POST(req) {
     });
     if (!r.ok) throw new ErrorApp(500, "db", "Gagal menyimpan ke database");
     const baru = await r.json();
-    return balas(200, { ok: true, ditambahkan: Array.isArray(baru) ? baru.length : 0, total: lagu.length });
+    return balas(200, { ok: true, ditambahkan: Array.isArray(baru) ? baru.length : 0, total: lagu.length }, sesi.baru);
   } catch (e) {
     return balas(e.status || 500, { error: e.kode || "server", message: e.message || "Terjadi kesalahan" });
   }
