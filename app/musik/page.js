@@ -122,7 +122,7 @@ export default function Musik() {
               <span className="mus-bnav-pill"><BnavIkon k={x.k} /></span>
               <span className="mus-bnav-teks">{x.t}</span>
             </button>
-          )}
+          )
         ))}
       </nav>
       <Toast />
