@@ -74,6 +74,7 @@ const JALUR = {
   shuffle: "M4 7h3l8 10h4M4 17h3l2-2.5M14.5 9.5L16 7h4M17 4l3 3-3 3M17 14l3 3-3 3",
   repeat: "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z",
   volume: "M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z",
+  muted: "M3 9v6h4l5 4V5L7 9H3zm13.6 3l2.1-2.1-1.4-1.4-2.1 2.1-2.1-2.1-1.4 1.4 2.1 2.1-2.1 2.1 1.4 1.4 2.1-2.1 2.1 2.1 1.4-1.4z",
   dots: "M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
   lyrics: "M4 5h16v11H8l-4 4V5z",
   queue: "M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm13-7l4 3-4 3z",
@@ -142,7 +143,8 @@ export default function MusikProvider({ children }) {
   const [blokir, setBlokir] = useState([]);
   const [mode, setMode] = useState("audio");
   const [ytSiap, setYtSiap] = useState(false);
-  const [volume, setVolumeState] = useState(80);
+  const [volume, setVolumeState] = useState(100);
+  const [muted, setMuted] = useState(false);
   const [miniAktif, setMiniAktif] = useState(false);
   const [miniLeaving, setMiniLeaving] = useState(false);
   const [miniAnim, setMiniAnim] = useState("naik");
@@ -155,7 +157,7 @@ export default function MusikProvider({ children }) {
   const fabRef = useRef(null);
   const dragRef = useRef(null);
   const fabGeserRef = useRef(null);
-  const volumeRef = useRef(80);
+  const volumeRef = useRef(100);
   const pathname = usePathname();
   const posisiRef = useRef(0);
   useEffect(() => {
@@ -268,7 +270,7 @@ export default function MusikProvider({ children }) {
     } else {
       // Audius dan lagu lokal sama-sama lewat <audio>; lagu lokal juga punya <video> yang ikut
       a.src = t.audio;
-      a.volume = volumeRef.current / 100;
+      a.volume = 1;
       setMemuat(true);
       a.play().catch(() => {});
       setPosisi(0);
@@ -332,6 +334,7 @@ export default function MusikProvider({ children }) {
         frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "unMute", args: [] }), "*");
         frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*");
         if (resumeRef.current > 0) {
+          console.log(`SEEK DIPANGGIL: ${resumeRef.current} dari resumeSetelahFullPlayer`);
           frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [resumeRef.current, true] }), "*");
           resumeRef.current = 0;
         }
@@ -347,6 +350,7 @@ export default function MusikProvider({ children }) {
         if (d.info === 0) nextRef.current();
       }
       if (d.event === "infoDelivery" && d.info) {
+        if (typeof d.info.muted === "boolean") setMuted(d.info.muted);
         if (typeof d.info.currentTime === "number") setPosisi(d.info.currentTime);
         if (typeof d.info.duration === "number" && d.info.duration > 0) {
           setDurasi(d.info.duration);
@@ -434,7 +438,8 @@ export default function MusikProvider({ children }) {
   }
 
   // Satu fungsi seek untuk semua sumber
-  function seek(detik) {
+  function seek(detik, sumber = "tidakDiketahui") {
+    console.log(`SEEK DIPANGGIL: ${detik} dari ${sumber}`);
     const t = trackRef.current;
     if (!t) return;
     if (t.src === "yt") {
@@ -474,6 +479,19 @@ export default function MusikProvider({ children }) {
   }
   const punyaVideo = !!track && (track.src === "yt" || track.src === "local");
   const modeAktif = punyaVideo ? mode : "audio";
+
+  function toggleMute() {
+    const t = trackRef.current;
+    if (!t) return;
+    if (t.src === "yt") {
+      const fungsi = muted ? "unMute" : "mute";
+      frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: fungsi, args: [] }), "*");
+      setMuted(!muted);
+      return;
+    }
+    audio.current.muted = !audio.current.muted;
+    setMuted(audio.current.muted);
+  }
 
   function setVolume(v) {
     const n = Math.max(0, Math.min(100, Number(v) || 0));
@@ -604,12 +622,13 @@ export default function MusikProvider({ children }) {
 
   // Satu iframe untuk semua tampilan: hanya gayanya yang berubah, tidak reload
   const gayaHost = !full
-    ? { left: miniPos.x + 20, right: "auto", top: `calc(${miniPos.y + 2}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 120, height: 68, borderRadius: 12, boxShadow: "none", zIndex: 91 }
+    ? { left: miniPos.x + 10, right: "auto", top: `calc(${miniPos.y + 8}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 56, height: 56, borderRadius: 12, boxShadow: "none", zIndex: 91 }
     : modeAktif === "video"
-      ? { left: 0, right: 0, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "100%", height: "min(56.25vw, 38vh)", minHeight: 200, borderRadius: 0, boxShadow: "none", zIndex: 120 }
-      : { left: 20, right: "auto", top: "auto", bottom: 12, width: 120, height: 68, borderRadius: 12, boxShadow: "0 10px 26px rgba(0,0,0,0.35)", zIndex: 120 };
+      ? { left: 0, right: 0, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "100%", height: "auto", aspectRatio: "16 / 9", minHeight: 0, borderRadius: 0, boxShadow: "none", zIndex: 120 }
+      : { left: "auto", right: 16, top: "auto", bottom: "calc(96px + env(safe-area-inset-bottom, 0px))", width: 200, height: 112, borderRadius: 14, boxShadow: "0 10px 26px rgba(0,0,0,0.35)", zIndex: 120 };
 
   const nilai = {
+    muted, toggleMute,
     track, main, memuat, posisi, durasi, full, shuffle, repeat, suka, riwayat, blokir,
     mode: modeAktif, pilihMode, punyaVideo, volume, setVolume,
     putar, toggle, next, prev, seek, berhenti, toggleShuffle, cycleRepeat,
@@ -632,7 +651,7 @@ export default function MusikProvider({ children }) {
 
       {/* Lagu YouTube (Opsi B): satu iframe resmi, disembunyikan saat mode Audio */}
       {track && yt && (full || (miniAktif && !miniHidden)) && typeof document !== "undefined" ? createPortal(
-        <div ref={hostRef} className="mus-yt" style={{ ...gayaHost, background: "#000" }}>
+        <div ref={hostRef} className="mus-yt" style={{ ...gayaHost, background: "#000" }} onClick={toggle} role="presentation">
           <iframe
             ref={frame}
             key={track.ytId}
@@ -640,7 +659,7 @@ export default function MusikProvider({ children }) {
             src={`https://www.youtube.com/embed/${encodeURIComponent(track.ytId)}?autoplay=1&enablejsapi=1&origin=${encodeURIComponent(origin)}&controls=0&modestbranding=1&rel=0&fs=0&disablekb=1&playsinline=1&iv_load_policy=3`}
             allow="autoplay; encrypted-media; picture-in-picture"
             onLoad={kirimListening}
-            style={{ width: "100%", height: "100%", minHeight: 0, border: 0, display: "block", opacity: 1, pointerEvents: "auto", background: "#000" }}
+            style={{ width: "100%", height: "100%", minHeight: 0, border: 0, display: "block", opacity: 1, pointerEvents: "none", background: "#000" }}
           />
           {full && modeAktif === "video" && !ytSiap ? (
             <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#cfd3da", fontSize: 14, zIndex: 3, pointerEvents: "none" }}>
@@ -768,13 +787,17 @@ function MiniPlayer({ barRef, pos, onDragMulai, onDragGeser, onDragLepas, onSemb
   function seekDariBar(e) {
     const r = e.currentTarget.getBoundingClientRect();
     const rasio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-    if (m.durasi) m.seek(rasio * m.durasi);
+    if (m.durasi) m.seek(rasio * m.durasi, "progressMiniBar");
   }
-  const ikon = { color: "#ffffff", background: "transparent", padding: 0, height: 44, flexShrink: 0 };
+  const tombol = { color: "#ffffff", background: "transparent", padding: 0, flexShrink: 0, display: "grid", placeItems: "center" };
+  const slot = { width: 56, height: 56 };
   return (
-    <div ref={barRef} className="mus-mini" style={gaya}
+    <div ref={barRef} className={"mus-mini" + (yt ? " mus-mini-yt" : "")} style={gaya}
       onPointerDown={onDragMulai} onPointerMove={onDragGeser} onPointerUp={onDragLepas} onPointerCancel={onDragLepas}>
-      <style>{`@media (max-width: 420px) { .mus-mini-ekstra { display: none !important; } }`}</style>
+      <style>{`
+        @media (max-width: 420px) { .mus-mini-ekstra { display: none !important; } }
+        @media (max-width: 420px) { .mus-mini-stop { display: none !important; } }
+      `}</style>
       <div aria-hidden="true" style={{
         position: "absolute", inset: -24,
         backgroundImage: t.sampul ? `url("${t.sampul}")` : "none",
@@ -782,36 +805,33 @@ function MiniPlayer({ barRef, pos, onDragMulai, onDragGeser, onDragLepas, onSemb
         filter: "blur(22px) saturate(1.1)", opacity: 0.35,
       }} />
 
-      <div style={{ position: "relative", height: "100%", display: "flex", alignItems: "center", gap: 8, padding: "2px 4px 10px 10px", boxSizing: "border-box" }}>
-        {/* KIRI: slot 120x68. Untuk YouTube, iframe asli terlihat di atas slot ini. */}
-        <div onClick={m.bukaFull} role="button" aria-label="Buka pemutar" style={{ width: 120, height: 68, flexShrink: 0, borderRadius: 12, overflow: "hidden", background: "#000", position: "relative", cursor: "pointer" }}>
-          {!yt && t.sampul ? (
-            <div aria-hidden="true" style={{ position: "absolute", inset: -10, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(10px)" }} />
-          ) : null}
+      <div style={{ position: "relative", height: "100%", display: "flex", alignItems: "center", gap: 12, padding: "0 8px 8px 10px", boxSizing: "border-box" }}>
+        {/* KIRI: YouTube = slot 120x68 untuk pemutar. Audio = cover 56x56. */}
+        <div onClick={m.bukaFull} role="button" aria-label="Buka pemutar" style={{ ...slot, flexShrink: 0, borderRadius: 12, overflow: "hidden", background: "#000", position: "relative", cursor: "pointer" }}>
+          {!yt && t.sampul ? <img src={t.sampul} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
         </div>
 
-        {/* TENGAH: judul, artis, lirik 2 baris */}
-        <div onClick={m.bukaFull} style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", cursor: "pointer" }}>
+        {/* TENGAH: judul + artis (ellipsis) + lirik 2 baris */}
+        <div className="mus-mini-teks" onClick={m.bukaFull} style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", cursor: "pointer" }}>
           <b style={{ fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "#ffffff" }}>{t.nama}</b>
           <span style={{ fontSize: 11, color: "rgba(255,255,255,0.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.artis}{yt ? " · Video" : ""}</span>
           <MiniLirik judul={t.nama} artis={t.artis} durasi={m.durasi} posisi={m.posisi} />
         </div>
 
-        {/* KANAN: kontrol putih. Shuffle & Repeat disembunyikan di layar sempit. */}
-        <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
-          <button className="mus-mini-ekstra" onClick={m.toggleShuffle} aria-label="Acak" style={{ ...ikon, width: 26, color: m.shuffle ? "#1ED760" : "#ffffff" }}><Ikon n="shuffle" size={16} /></button>
-          <button onClick={m.prev} aria-label="Sebelumnya" style={{ ...ikon, width: 26 }}><Ikon n="prev" size={18} /></button>
-          <button onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"} style={{ ...ikon, width: 32 }}><Ikon n={m.main ? "pause" : "play"} size={22} /></button>
-          <button onClick={m.next} aria-label="Berikutnya" style={{ ...ikon, width: 26 }}><Ikon n="next" size={18} /></button>
-          <button className="mus-mini-ekstra" onClick={m.cycleRepeat} aria-label="Ulangi" style={{ ...ikon, width: 26, color: m.repeat !== "off" ? "#1ED760" : "#ffffff" }}><Ikon n="repeat" size={16} /></button>
-          <button onClick={m.berhenti} aria-label="Stop" style={{ ...ikon, width: 24, color: "rgba(255,255,255,0.8)" }}>
+        {/* KANAN: kontrol di dalam bar, jarak 6px, tidak nempel pinggir */}
+        <div style={{ display: "flex", alignItems: "center", gap: 0, flexShrink: 0 }}>
+          <button className="mus-mini-ekstra" onClick={m.toggleShuffle} aria-label="Acak" style={{ ...tombol, width: 28, height: 40, color: m.shuffle ? "#1ED760" : "#ffffff" }}><Ikon n="shuffle" size={16} /></button>
+          <button onClick={m.prev} aria-label="Sebelumnya" style={{ ...tombol, width: 40, height: 40 }}><Ikon n="prev" size={20} /></button>
+          <button onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"} style={{ ...tombol, width: 48, height: 48, borderRadius: "50%", background: "#ffffff", color: "#0a0a0a" }}><Ikon n={m.main ? "pause" : "play"} size={22} /></button>
+          <button onClick={m.next} aria-label="Berikutnya" style={{ ...tombol, width: 40, height: 40 }}><Ikon n="next" size={20} /></button>
+          <button className="mus-mini-ekstra" onClick={m.cycleRepeat} aria-label="Ulangi" style={{ ...tombol, width: 28, height: 40, color: m.repeat !== "off" ? "#1ED760" : "#ffffff" }}><Ikon n="repeat" size={16} /></button>
+          <button className="mus-mini-stop" onClick={m.berhenti} aria-label="Stop" style={{ ...tombol, width: 24, height: 40, marginLeft: 4, color: "rgba(255,255,255,0.8)" }}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect width="12" height="12" rx="2" fill="currentColor" /></svg>
           </button>
-          <button onClick={onSembunyi} aria-label="Sembunyikan" style={{ ...ikon, width: 24, color: "rgba(255,255,255,0.8)" }}><Ikon n="close" size={14} /></button>
+          <button onClick={onSembunyi} aria-label="Sembunyikan" style={{ ...tombol, width: 24, height: 40, marginLeft: 4, color: "rgba(255,255,255,0.8)" }}><Ikon n="close" size={14} /></button>
         </div>
       </div>
 
-      {/* BAWAH: progress bar, bisa diklik untuk seek */}
       <div onClick={seekDariBar} aria-label="Posisi lagu" role="slider" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 12, cursor: "pointer", display: "flex", alignItems: "flex-end" }}>
         <div style={{ width: "100%", height: 3, background: "rgba(255,255,255,0.12)" }}>
           <i style={{ display: "block", height: "100%", width: persen + "%", background: "#1ED760", transition: "width .25s linear" }} />
@@ -867,7 +887,7 @@ function TempatSampah() {
   );
 }
 
-// ===== Full player: Mode Audio = cover penuh + toggle di tengah cover, seperti referensi 21 Guns =====
+// ===== Full player =====
 function FullPlayer() {
   const m = useMusik();
   const t = m.track;
@@ -889,21 +909,26 @@ function FullPlayer() {
 
   const gayaFp = t.sampul
     ? { backgroundImage: `linear-gradient(rgba(10,10,10,0.55), #0a0a0a 70%), url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center top" }
-    : undefined;
+    : {};
+
+  const ikonAtas = { width: 36, height: 40, background: "transparent", color: "#f4f4f4", padding: 0, display: "grid", placeItems: "center" };
+  const kontrol = { background: "transparent", color: "#f4f4f4", padding: 0, display: "grid", placeItems: "center", flexShrink: 0 };
 
   return (
-    <div className="fp" style={gayaFp}>
+    <div className="fp" style={{ ...gayaFp, paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))" }}>
       <div className="fp-atas">
-        <button onClick={m.tutupFull} aria-label="Tutup"><Ikon n="down" size={28} /></button>
+        <button onClick={m.tutupFull} aria-label="Tutup" style={{ ...ikonAtas, width: 40 }}><Ikon n="down" size={28} /></button>
         <div className="fp-atas-teks"><small>Lagu sekarang</small><b>Zylra Music</b></div>
-        <div className="fp-atas-kanan">
-          <button onClick={segeraHadir} aria-label="Lainnya"><Ikon n="dots" size={20} /></button>
+        <div className="fp-atas-kanan" style={{ display: "flex" }}>
+          <button onClick={segeraHadir} aria-label="Lirik" style={ikonAtas}><Ikon n="lyrics" size={20} /></button>
+          <button onClick={segeraHadir} aria-label="Antrean" style={ikonAtas}><Ikon n="queue" size={20} /></button>
+          <button onClick={m.toggleMute} aria-label={m.muted ? "Nyalakan suara" : "Bisukan"} style={ikonAtas}><Ikon n={m.muted ? "muted" : "volume"} size={20} /></button>
         </div>
       </div>
 
       {videoAktif ? (
         <>
-          <div className="fp-video-slot" />
+          <div className="fp-video-slot" style={{ aspectRatio: "16 / 9", height: "auto" }} />
           <div className="fp-toggle">{toggleEl}</div>
         </>
       ) : (
@@ -930,46 +955,33 @@ function FullPlayer() {
           type="range" min="0" max={m.durasi || 0} step="1" value={Math.floor(pos)}
           disabled={!m.durasi}
           onChange={(e) => setGeser(Number(e.target.value))}
-          onPointerUp={() => { if (geser !== null) { m.seek(geser); setGeser(null); } }}
-          onTouchEnd={() => { if (geser !== null) { m.seek(geser); setGeser(null); } }}
+          onPointerUp={() => { if (geser !== null) { m.seek(geser, "progressFullPlayer"); setGeser(null); } }}
+          onTouchEnd={() => { if (geser !== null) { m.seek(geser, "progressFullPlayer"); setGeser(null); } }}
           aria-label="Posisi lagu"
           style={{ "--p": (m.durasi ? (pos / m.durasi) * 100 : 0) + "%" }}
         />
         <div className="fp-waktu">
           <span>{fmtDur(pos)}</span>
-          <span className="fp-kualitas">{yt ? "YouTube" : t.src === "local" ? "Zylra" : "Opus · 135 kbps"}</span>
+          <span className="fp-kualitas">{yt ? "YouTube" : t.src === "local" ? "Zylra" : "Audius"}</span>
           <span>-{fmtDur(sisa)}</span>
         </div>
       </div>
 
-      <div className="fp-kontrol">
-        <button onClick={segeraHadir} aria-label="Lirik"><Ikon n="lyrics" size={22} /></button>
-        <div className="fp-tengah">
-          <button onClick={m.prev} aria-label="Sebelumnya"><Ikon n="prev" size={30} /></button>
-          <button className="fp-play" onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"}><Ikon n={m.main ? "pause" : "play"} size={32} /></button>
-          <button onClick={m.next} aria-label="Berikutnya"><Ikon n="next" size={30} /></button>
-        </div>
-        <button onClick={segeraHadir} aria-label="Antrean"><Ikon n="queue" size={22} /></button>
+      {/* Kontrol di tengah, jarak 20px, tidak di pojok */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 20, margin: "14px 0 18px" }}>
+        <button onClick={m.toggleShuffle} aria-label="Acak" style={{ ...kontrol, width: 44, height: 44, color: m.shuffle ? "#1ED760" : "#f4f4f4" }}><Ikon n="shuffle" size={22} /></button>
+        <button onClick={m.prev} aria-label="Sebelumnya" style={{ ...kontrol, width: 52, height: 52 }}><Ikon n="prev" size={32} /></button>
+        <button className="fp-play" onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"} style={{ ...kontrol, width: 64, height: 64, borderRadius: "50%", background: "#f4f4f4", color: "#0a0a0a" }}><Ikon n={m.main ? "pause" : "play"} size={34} /></button>
+        <button onClick={m.next} aria-label="Berikutnya" style={{ ...kontrol, width: 52, height: 52 }}><Ikon n="next" size={32} /></button>
+        <button onClick={m.cycleRepeat} aria-label="Ulangi" style={{ ...kontrol, width: 44, height: 44, color: m.repeat !== "off" ? "#1ED760" : "#f4f4f4" }}><Ikon n="repeat" size={22} /></button>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 16px" }}>
-        <Ikon n="volume" size={18} />
-        <input
-          type="range" min="0" max="100" value={m.volume}
-          onChange={(e) => m.setVolume(Number(e.target.value))}
-          aria-label="Volume"
-          style={{ flex: 1, accentColor: "#ffffff" }}
-        />
-      </div>
-
-      <button className="fp-berikut" onClick={segeraHadir} style={{ marginBottom: yt && !videoAktif ? 112 : 0 }}>
+      <button className="fp-berikut" onClick={segeraHadir} style={{ marginBottom: yt && !videoAktif ? 130 : 0 }}>
         {berikut?.sampul ? <img src={berikut.sampul} alt="" /> : <div className="fp-berikut-kosong" />}
         <div className="fp-berikut-teks">
           <small>Setelah ini</small>
           <b>{berikut ? berikut.nama : "Tidak ada lagu berikutnya"}</b>
         </div>
-        <span onClick={(e) => { e.stopPropagation(); m.toggleShuffle(); }} className={"fp-mini-ikon" + (m.shuffle ? " aktif" : "")} role="button" aria-label="Acak"><Ikon n="shuffle" size={20} /></span>
-        <span onClick={(e) => { e.stopPropagation(); m.cycleRepeat(); }} className={"fp-mini-ikon" + (m.repeat !== "off" ? " aktif" : "")} role="button" aria-label="Ulang"><Ikon n="repeat" size={20} />{m.repeat === "one" ? <i className="fp-satu">1</i> : null}</span>
       </button>
     </div>
   );
