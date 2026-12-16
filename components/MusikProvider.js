@@ -663,6 +663,18 @@ function FullPlayer() {
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
   const segeraHadir = () => toast("Segera hadir di langkah berikutnya");
   const videoAktif = m.punyaVideo && m.mode === "video";
+  const geserY = useRef(0);
+  const tutupTombol = (nama) => (e) => {
+    if (e.type === "touchstart") e.preventDefault();
+    e.stopPropagation();
+    console.log(`CLOSE ${nama} CLICKED`);
+    m.tutupFull();
+  };
+  const tutupStyle = (sisi) => ({
+    position: "fixed", top: 12, [sisi]: 12, width: 48, height: 48, zIndex: 9999,
+    background: "rgba(0,0,0,0.7)", border: "1px solid #ffffff", borderRadius: 999,
+    pointerEvents: "auto", cursor: "pointer", display: "grid", placeItems: "center", color: "#ffffff", padding: 0,
+  });
 
   const toggleEl = (
     <div className="fp-toggle-pill">
@@ -677,12 +689,12 @@ function FullPlayer() {
   const ikon = { background: "transparent", border: 0, boxShadow: "none", color: "#f4f4f4", padding: 0, display: "grid", placeItems: "center", flexShrink: 0 };
 
   return (
+    <>
     <div className="fp" style={{ ...gayaFp, paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))" }}>
-      <div className="fp-atas">
-        <button className="fp-tutup" onClick={m.tutupFull} aria-label="Tutup" style={{ ...ikon, width: 48, height: 48 }}><Ikon n="down" size={28} /></button>
+      <div className="fp-atas" onTouchStart={(e) => { geserY.current = e.touches[0].clientY; }} onTouchEnd={(e) => { if (e.changedTouches[0].clientY - geserY.current > 60) { console.log("CLOSE SWIPE"); m.tutupFull(); } }}>
+        <span style={{ width: 48, height: 48, display: "inline-block", flexShrink: 0 }} />
         <div className="fp-atas-teks"><small>Lagu sekarang</small><b>Zylra Music</b></div>
         <div className="fp-atas-kanan" style={{ display: "flex" }}>
-          <button onClick={m.tutupFull} aria-label="Tutup pemutar" style={{ ...ikon, width: 44, height: 44 }}><Ikon n="close" size={18} /></button>
           <button onClick={segeraHadir} aria-label="Lirik" style={{ ...ikon, width: 36, height: 40 }}><Ikon n="lyrics" size={20} /></button>
           <button onClick={segeraHadir} aria-label="Antrean" style={{ ...ikon, width: 36, height: 40 }}><Ikon n="queue" size={20} /></button>
           <button onClick={m.toggleMute} aria-label={m.muted ? "Nyalakan suara" : "Bisukan"} style={{ ...ikon, width: 36, height: 40 }}><Ikon n={m.muted ? "muted" : "volume"} size={20} /></button>
@@ -749,5 +761,13 @@ function FullPlayer() {
         <span onClick={(e) => { e.stopPropagation(); m.cycleRepeat(); }} className={"fp-mini-ikon" + (m.repeat !== "off" ? " aktif" : "")} role="button" aria-label="Ulang"><Ikon n="repeat" size={20} />{m.repeat === "one" ? <i className="fp-satu">1</i> : null}</span>
       </div>
     </div>
+    {typeof document !== "undefined" ? createPortal(
+      <>
+        <button type="button" className="tutup-btn" aria-label="Tutup pemutar (v)" onTouchStart={tutupTombol("v")} onClick={tutupTombol("v")} style={tutupStyle("left")}><Ikon n="down" size={24} /></button>
+        <button type="button" className="tutup-btn" aria-label="Tutup pemutar (X)" onTouchStart={tutupTombol("X")} onClick={tutupTombol("X")} style={tutupStyle("right")}><Ikon n="close" size={18} /></button>
+      </>,
+      document.body
+    ) : null}
+    </>
   );
 }

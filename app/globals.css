@@ -793,18 +793,9 @@ body [aria-label="Tampilkan pemutar"] {
 
 
 /* Tombol tutup player penuh: selalu di pojok kiri atas, tidak tertutup header */
-.fp-atas { padding-left: 56px; }
-.fp-tutup {
-  position: fixed !important;
-  top: 8px !important;
-  left: 8px !important;
-  width: 48px !important;
-  height: 48px !important;
-  z-index: 200;
-  background: rgba(0, 0, 0, 0.6) !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
-  border-radius: 50%;
-}
+.fp-atas { padding-left: 0; }
+.tutup-btn { transition: transform .12s ease; -webkit-tap-highlight-color: transparent; }
+.tutup-btn:active { transform: scale(0.9); }
 
 /* Navigasi lama di halaman /musik disembunyikan; Dock yang dipakai */
 body[data-musik="1"] .mus-bottom { display: none !important; }
