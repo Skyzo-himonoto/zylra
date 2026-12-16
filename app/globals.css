@@ -683,3 +683,36 @@ body[data-musik="1"] .mus-mini { background: rgba(22,22,22,0.92); border: 1px so
 .lir-redup { color: rgba(255,255,255,0.45); }
 @keyframes lirFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .lir-aktif { animation: none; } }
+
+/* =====================================================================
+   PIL NAVIGASI BAWAH: pendek, tidak full width. FAB pemutar di kanannya.
+   ===================================================================== */
+.mus-bottom {
+  left: 12px !important;
+  right: auto !important;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  width: calc(100% - 100px) !important;
+  max-width: 300px;
+  height: 64px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  align-items: center !important;
+  box-sizing: border-box;
+}
+.mus-bottom .mus-bnav {
+  flex: 1;
+  height: 52px;
+  padding-top: 0;
+  justify-content: center;
+}
+.mus-bottom .mus-bnav-pill {
+  width: 56px;
+  height: 32px;
+}
+
+/* FAB pemutar: sejajar dengan pil, di kanannya (menimpa posisi inline dari MusikProvider) */
+body[data-musik="1"] [aria-label="Tampilkan pemutar"] {
+  right: 12px !important;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+}

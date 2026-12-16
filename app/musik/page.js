@@ -11,7 +11,6 @@ const TAB = [
   { k: "beranda", t: "Beranda" },
   { k: "pustaka", t: "Pustaka" },
   { k: "kamu", t: "Kamu" },
-  { k: "cari", t: "Cari" },
 ];
 
 export default function Musik() {

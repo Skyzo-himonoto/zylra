@@ -144,6 +144,14 @@ export default function MusikProvider({ children }) {
   const [ytSiap, setYtSiap] = useState(false);
   const [volume, setVolumeState] = useState(80);
   const [miniAktif, setMiniAktif] = useState(false);
+  const [miniPos, setMiniPos] = useState({ x: 10, y: 60 });
+  const [miniHidden, setMiniHidden] = useState(false);
+  const [fabDrag, setFabDrag] = useState(false);
+  const barRef = useRef(null);
+  const hostRef = useRef(null);
+  const fabRef = useRef(null);
+  const dragRef = useRef(null);
+  const fabGeserRef = useRef(null);
   const volumeRef = useRef(80);
   const pathname = usePathname();
   const posisiRef = useRef(0);
@@ -151,6 +159,13 @@ export default function MusikProvider({ children }) {
     if (window.__zylraProviderAktif) console.warn("MusikProvider terpasang lebih dari sekali. Pastikan hanya ada di app/layout.js.");
     window.__zylraProviderAktif = true;
     return () => { window.__zylraProviderAktif = false; };
+  }, []);
+
+  useEffect(() => {
+    try {
+      const simpan = JSON.parse(localStorage.getItem("zylra-mini-pos") || "null");
+      if (simpan && typeof simpan.x === "number" && typeof simpan.y === "number") setMiniPos(simpan);
+    } catch (e) {}
   }, []);
   const resumeRef = useRef(0);
 
@@ -358,6 +373,8 @@ export default function MusikProvider({ children }) {
     idxRef.current = -1;
     setTrack(null);
     setMiniAktif(false);
+    setMiniHidden(false);
+    setFabDrag(false);
     setMain(false);
     setMemuat(false);
     setFull(false);
@@ -454,9 +471,109 @@ export default function MusikProvider({ children }) {
   }
 
   // Posisi iframe YouTube: satu elemen yang sama, hanya gayanya yang berubah (tidak reload)
+  // ----- Drag Mini Bar (mouse & sentuh). Posisi langsung diubah di DOM supaya halus. -----
+  function terapkanPosisi(x, y) {
+    const bar = barRef.current;
+    const host = hostRef.current;
+    if (bar) { bar.style.left = x + "px"; bar.style.top = `calc(${y}px + env(safe-area-inset-top, 0px))`; }
+    if (host) { host.style.left = (x + 20) + "px"; host.style.top = `calc(${y + 2}px + env(safe-area-inset-top, 0px))`; }
+  }
+
+  function simpanPosisi(x, y) {
+    setMiniPos({ x, y });
+    try { localStorage.setItem("zylra-mini-pos", JSON.stringify({ x, y })); } catch (e) {}
+  }
+
+  function mulaiDragBar(e) {
+    if (e.target.closest && e.target.closest("button, input")) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    const bar = barRef.current;
+    if (!bar) return;
+    dragRef.current = { sx: e.clientX, sy: e.clientY, ox: miniPos.x, oy: miniPos.y, nx: miniPos.x, ny: miniPos.y, id: e.pointerId, mulai: false };
+  }
+
+  function geserDragBar(e) {
+    const d = dragRef.current;
+    if (!d) return;
+    if (!d.mulai) {
+      if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+      d.mulai = true;
+      const bar = barRef.current;
+      if (bar) { bar.setPointerCapture?.(d.id); bar.style.transition = "none"; }
+    }
+    d.nx = d.ox + (e.clientX - d.sx);
+    d.ny = d.oy + (e.clientY - d.sy);
+    terapkanPosisi(d.nx, d.ny);
+  }
+
+  function lepasDragBar() {
+    const d = dragRef.current;
+    if (!d) return;
+    dragRef.current = null;
+    if (!d.mulai) return;
+    const bar = barRef.current;
+    if (bar) bar.style.transition = "";
+    const lebar = window.innerWidth - 20;
+    const tengahX = d.nx + lebar / 2;
+    const dibuang = d.ny > window.innerHeight - 180 || tengahX < 0 || tengahX > window.innerWidth;
+    simpanPosisi(d.nx, d.ny);
+    if (dibuang) sembunyikanMini();
+  }
+
+  // Sembunyikan Mini Bar jadi FAB. Lagu tetap jalan; untuk YouTube, pemutar dilepas dan posisinya disimpan.
+  function sembunyikanMini() {
+    const t = trackRef.current;
+    if (t?.src === "yt") { resumeRef.current = posisiRef.current; setMain(false); }
+    setMiniHidden(true);
+  }
+
+  function tampilkanMini() {
+    setMiniHidden(false);
+  }
+
+  // Tombol Play/Pause di FAB: untuk YouTube, tampilkan Mini Bar lagi (pemutar harus terlihat)
+  function toggleDariFab() {
+    if (trackRef.current?.src === "yt") { tampilkanMini(); return; }
+    toggle();
+  }
+
+  // ----- Drag FAB. Dilepas di zona tempat sampah = stop lagu. Ketuk = tampilkan Mini Bar. -----
+  function mulaiDragFab(e) {
+    const fab = fabRef.current;
+    if (!fab) return;
+    fab.setPointerCapture?.(e.pointerId);
+    fabGeserRef.current = { sx: e.clientX, sy: e.clientY, moved: false, dx: 0, dy: 0, toggle: !!(e.target.closest && e.target.closest("[data-play]")) };
+  }
+
+  function geserDragFab(e) {
+    const g = fabGeserRef.current;
+    const fab = fabRef.current;
+    if (!g || !fab) return;
+    g.dx = e.clientX - g.sx;
+    g.dy = e.clientY - g.sy;
+    if (!g.moved && Math.hypot(g.dx, g.dy) > 6) { g.moved = true; setFabDrag(true); }
+    if (g.moved) fab.style.transform = `translate(${g.dx}px, ${g.dy}px) scale(1.05)`;
+  }
+
+  function lepasDragFab(e) {
+    const g = fabGeserRef.current;
+    const fab = fabRef.current;
+    fabGeserRef.current = null;
+    setFabDrag(false);
+    if (!g) return;
+    if (fab) fab.style.transform = "";
+    if (!g.moved) {
+      if (g.toggle) toggleDariFab(); else tampilkanMini();
+      return;
+    }
+    const pusat = { x: window.innerWidth - 16 - 32 + g.dx, y: window.innerHeight - 92 - 32 + g.dy };
+    const diTempatSampah = pusat.y > window.innerHeight - 170 && Math.abs(pusat.x - window.innerWidth / 2) < 70;
+    if (diTempatSampah) berhenti();
+  }
+
   // Satu iframe untuk semua tampilan: hanya gayanya yang berubah, tidak reload
   const gayaHost = !full
-    ? { left: 20, right: "auto", top: "calc(62px + env(safe-area-inset-top, 0px))", bottom: "auto", width: 120, height: 68, borderRadius: 12, boxShadow: "none", zIndex: 91 }
+    ? { left: miniPos.x + 20, right: "auto", top: `calc(${miniPos.y + 2}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 120, height: 68, borderRadius: 12, boxShadow: "none", zIndex: 91 }
     : modeAktif === "video"
       ? { left: 0, right: 0, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "100%", height: "min(56.25vw, 38vh)", minHeight: 200, borderRadius: 0, boxShadow: "none", zIndex: 120 }
       : { left: 20, right: "auto", top: "auto", bottom: 12, width: 120, height: 68, borderRadius: 12, boxShadow: "0 10px 26px rgba(0,0,0,0.35)", zIndex: 120 };
@@ -469,7 +586,7 @@ export default function MusikProvider({ children }) {
     antrian: queueRef.current, indeks: idxRef.current,
     bukaFull: () => setFull(true),
     tutupFull: () => {
-      if (trackRef.current) setMiniAktif(true);
+      if (trackRef.current) { setMiniAktif(true); setMiniHidden(false); }
       if (t?.src === "yt") { resumeRef.current = posisiRef.current; setMain(false); }
       setFull(false);
     },
@@ -483,8 +600,8 @@ export default function MusikProvider({ children }) {
       {children}
 
       {/* Lagu YouTube (Opsi B): satu iframe resmi, disembunyikan saat mode Audio */}
-      {track && yt && (full || miniAktif) && typeof document !== "undefined" ? createPortal(
-        <div className="mus-yt" style={{ ...gayaHost, background: "#000" }}>
+      {track && yt && (full || (miniAktif && !miniHidden)) && typeof document !== "undefined" ? createPortal(
+        <div ref={hostRef} className="mus-yt" style={{ ...gayaHost, background: "#000" }}>
           <iframe
             ref={frame}
             key={track.ytId}
@@ -518,7 +635,27 @@ export default function MusikProvider({ children }) {
         </div>
       ) : null}
 
-      {track && !full && miniAktif && typeof document !== "undefined" ? createPortal(<MiniPlayer />, document.body) : null}
+      {track && !full && miniAktif && !miniHidden && typeof document !== "undefined" ? createPortal(
+        <MiniPlayer
+          barRef={barRef}
+          pos={miniPos}
+          onSembunyi={sembunyikanMini}
+          onDragMulai={mulaiDragBar}
+          onDragGeser={geserDragBar}
+          onDragLepas={lepasDragBar}
+        />,
+        document.body
+      ) : null}
+      {track && !full && miniAktif && miniHidden && typeof document !== "undefined" ? createPortal(
+        <MiniFab
+          fabRef={fabRef}
+          onMulai={mulaiDragFab}
+          onGeser={geserDragFab}
+          onLepas={lepasDragFab}
+        />,
+        document.body
+      ) : null}
+      {fabDrag && typeof document !== "undefined" ? createPortal(<TempatSampah />, document.body) : null}
       {track && full ? <FullPlayer /> : null}
     </Ctx.Provider>
   );
@@ -571,17 +708,18 @@ function MiniLirik({ judul, artis, durasi, posisi }) {
   );
 }
 
-function MiniPlayer() {
+function MiniPlayer({ barRef, pos, onDragMulai, onDragGeser, onDragLepas, onSembunyi }) {
   const m = useMusik();
   const t = m.track;
   const yt = t.src === "yt";
   const persen = m.durasi ? Math.min(100, (m.posisi / m.durasi) * 100) : 0;
   const gaya = {
     position: "fixed",
-    top: "calc(60px + env(safe-area-inset-top, 0px))",
+    left: pos.x,
+    right: "auto",
+    width: "calc(100vw - 20px)",
+    top: `calc(${pos.y}px + env(safe-area-inset-top, 0px))`,
     bottom: "auto",
-    left: 10,
-    right: 10,
     height: 72,
     zIndex: 85,
     margin: 0,
@@ -591,11 +729,20 @@ function MiniPlayer() {
     background: "#0d0d0d",
     border: "1px solid rgba(255,255,255,0.08)",
     boxShadow: "0 10px 26px rgba(0,0,0,0.4)",
-    animation: "none",
+    touchAction: "none",
+    userSelect: "none",
+    animation: "musNaik .3s ease both",
   };
+  function seekDariBar(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const rasio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    if (m.durasi) m.seek(rasio * m.durasi);
+  }
+  const ikon = { color: "#ffffff", background: "transparent", padding: 0, height: 44, flexShrink: 0 };
   return (
-    <div className="mus-mini" style={gaya}>
-      {/* Latar bar: cover diblur, hanya sebagai latar di belakang teks */}
+    <div ref={barRef} className="mus-mini" style={gaya}
+      onPointerDown={onDragMulai} onPointerMove={onDragGeser} onPointerUp={onDragLepas} onPointerCancel={onDragLepas}>
+      <style>{`@media (max-width: 420px) { .mus-mini-ekstra { display: none !important; } }`}</style>
       <div aria-hidden="true" style={{
         position: "absolute", inset: -24,
         backgroundImage: t.sampul ? `url("${t.sampul}")` : "none",
@@ -603,8 +750,8 @@ function MiniPlayer() {
         filter: "blur(22px) saturate(1.1)", opacity: 0.35,
       }} />
 
-      <div style={{ position: "relative", height: "100%", display: "flex", alignItems: "center", gap: 8, padding: "2px 6px 8px 10px", boxSizing: "border-box" }}>
-        {/* KIRI: slot 120x68. Untuk YouTube, iframe asli terlihat di atas slot ini. Untuk Audius/Zylra: cover diblur. */}
+      <div style={{ position: "relative", height: "100%", display: "flex", alignItems: "center", gap: 8, padding: "2px 4px 10px 10px", boxSizing: "border-box" }}>
+        {/* KIRI: slot 120x68. Untuk YouTube, iframe asli terlihat di atas slot ini. */}
         <div onClick={m.bukaFull} role="button" aria-label="Buka pemutar" style={{ width: 120, height: 68, flexShrink: 0, borderRadius: 12, overflow: "hidden", background: "#000", position: "relative", cursor: "pointer" }}>
           {!yt && t.sampul ? (
             <div aria-hidden="true" style={{ position: "absolute", inset: -10, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(10px)" }} />
@@ -618,19 +765,72 @@ function MiniPlayer() {
           <MiniLirik judul={t.nama} artis={t.artis} durasi={m.durasi} posisi={m.posisi} />
         </div>
 
-        {/* KANAN: kontrol putih, tidak menutupi player */}
+        {/* KANAN: kontrol putih. Shuffle & Repeat disembunyikan di layar sempit. */}
         <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
-          <button onClick={m.prev} aria-label="Sebelumnya" style={{ color: "#ffffff", background: "transparent", width: 28, height: 44, padding: 0 }}><Ikon n="prev" size={18} /></button>
-          <button onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"} style={{ color: "#ffffff", background: "transparent", width: 32, height: 44, padding: 0 }}><Ikon n={m.main ? "pause" : "play"} size={22} /></button>
-          <button onClick={m.next} aria-label="Berikutnya" style={{ color: "#ffffff", background: "transparent", width: 28, height: 44, padding: 0 }}><Ikon n="next" size={18} /></button>
-          <button onClick={m.berhenti} aria-label="Tutup" style={{ color: "rgba(255,255,255,0.8)", background: "transparent", width: 24, height: 44, padding: 0 }}><Ikon n="close" size={14} /></button>
+          <button className="mus-mini-ekstra" onClick={m.toggleShuffle} aria-label="Acak" style={{ ...ikon, width: 26, color: m.shuffle ? "#1ED760" : "#ffffff" }}><Ikon n="shuffle" size={16} /></button>
+          <button onClick={m.prev} aria-label="Sebelumnya" style={{ ...ikon, width: 26 }}><Ikon n="prev" size={18} /></button>
+          <button onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"} style={{ ...ikon, width: 32 }}><Ikon n={m.main ? "pause" : "play"} size={22} /></button>
+          <button onClick={m.next} aria-label="Berikutnya" style={{ ...ikon, width: 26 }}><Ikon n="next" size={18} /></button>
+          <button className="mus-mini-ekstra" onClick={m.cycleRepeat} aria-label="Ulangi" style={{ ...ikon, width: 26, color: m.repeat !== "off" ? "#1ED760" : "#ffffff" }}><Ikon n="repeat" size={16} /></button>
+          <button onClick={m.berhenti} aria-label="Stop" style={{ ...ikon, width: 24, color: "rgba(255,255,255,0.8)" }}>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect width="12" height="12" rx="2" fill="currentColor" /></svg>
+          </button>
+          <button onClick={onSembunyi} aria-label="Sembunyikan" style={{ ...ikon, width: 24, color: "rgba(255,255,255,0.8)" }}><Ikon n="close" size={14} /></button>
         </div>
       </div>
 
-      {/* BAWAH: progress tipis */}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, background: "rgba(255,255,255,0.12)" }}>
-        <i style={{ display: "block", height: "100%", width: persen + "%", background: "#1ed760", transition: "width .25s linear" }} />
+      {/* BAWAH: progress bar, bisa diklik untuk seek */}
+      <div onClick={seekDariBar} aria-label="Posisi lagu" role="slider" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 12, cursor: "pointer", display: "flex", alignItems: "flex-end" }}>
+        <div style={{ width: "100%", height: 3, background: "rgba(255,255,255,0.12)" }}>
+          <i style={{ display: "block", height: "100%", width: persen + "%", background: "#1ED760", transition: "width .25s linear" }} />
+        </div>
       </div>
+    </div>
+  );
+}
+
+// FAB bulat di kanan: thumbnail + ring progress hijau + tombol Play/Pause kecil di tengah
+function MiniFab({ fabRef, onMulai, onGeser, onLepas }) {
+  const m = useMusik();
+  const t = m.track;
+  const persen = m.durasi ? Math.min(100, (m.posisi / m.durasi) * 100) : 0;
+  const R = 29;
+  const K = 2 * Math.PI * R;
+  return (
+    <div ref={fabRef} role="button" aria-label="Tampilkan pemutar"
+      onPointerDown={onMulai} onPointerMove={onGeser} onPointerUp={onLepas} onPointerCancel={onLepas}
+      style={{
+        position: "fixed", right: 16, bottom: "calc(92px + env(safe-area-inset-bottom, 0px))",
+        width: 64, height: 64, borderRadius: "50%", zIndex: 86,
+        background: "#141414", boxShadow: "0 10px 26px rgba(0,0,0,0.45)",
+        touchAction: "none", userSelect: "none", cursor: "pointer",
+        transition: "transform .15s ease", animation: "musNaik .3s ease both",
+      }}>
+      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+        <circle cx="32" cy="32" r={R} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="3" />
+        <circle cx="32" cy="32" r={R} fill="none" stroke="#1ED760" strokeWidth="3" strokeLinecap="round"
+          strokeDasharray={`${(persen / 100) * K} ${K}`} transform="rotate(-90 32 32)" />
+      </svg>
+      <div style={{ position: "absolute", left: 8, top: 8, width: 48, height: 48, borderRadius: "50%", overflow: "hidden", background: "#000" }}>
+        {t.sampul ? <img src={t.sampul} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+      </div>
+      <div data-play="1" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 22, height: 22, borderRadius: "50%", background: "rgba(0,0,0,0.55)", color: "#ffffff", display: "grid", placeItems: "center" }}>
+        <Ikon n={m.main ? "pause" : "play"} size={12} />
+      </div>
+    </div>
+  );
+}
+
+// Area tempat sampah: muncul saat FAB diseret. Dilepas di sini = stop lagu.
+function TempatSampah() {
+  return (
+    <div aria-hidden="true" style={{
+      position: "fixed", left: "50%", bottom: "calc(24px + env(safe-area-inset-bottom, 0px))",
+      transform: "translateX(-50%)", width: 72, height: 72, borderRadius: "50%",
+      background: "rgba(239,68,68,0.18)", border: "1px solid rgba(239,68,68,0.5)",
+      display: "grid", placeItems: "center", zIndex: 87, color: "#f87171",
+    }}>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
     </div>
   );
 }
