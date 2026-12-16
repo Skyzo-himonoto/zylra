@@ -496,7 +496,7 @@ body[data-musik="1"] {
 /* =====================================================================
    FULL PLAYER (langkah 3)
    ===================================================================== */
-.fp { position: fixed; inset: 0; z-index: 110; background: #0a0a0a; color: #f4f4f4; overflow-y: auto; padding: calc(4px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px)); box-sizing: border-box; animation: fpNaik .3s ease-out both; }
+.fp { position: fixed; inset: 0; z-index: 90; background: #0a0a0a; color: #f4f4f4; overflow-y: auto; padding: calc(4px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px)); box-sizing: border-box; animation: fpNaik .3s ease-out both; }
 .fp-atas { display: flex; align-items: center; justify-content: space-between; height: 52px; }
 .fp-atas button { border: 0; background: none; color: #f4f4f4; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
 .fp-atas-teks { text-align: center; display: flex; flex-direction: column; min-width: 0; }
@@ -786,6 +786,7 @@ body [aria-label="Tampilkan pemutar"] {
   from { transform: translateY(100%); opacity: 0; }
   to   { transform: translateY(0); opacity: 1; }
 }
-.mus-bottom { z-index: 100 !important; }
+.mus-bottom { z-index: 40 !important; }
+.fp-atas > button:first-child { width: 44px !important; height: 44px !important; }
 .mus-bnav { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .fp { animation: none !important; } }

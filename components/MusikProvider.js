@@ -169,7 +169,7 @@ export default function MusikProvider({ children }) {
   useEffect(() => {
     try {
       const simpan = JSON.parse(localStorage.getItem("zylra-mini-pos") || "null");
-      if (simpan && typeof simpan.x === "number" && typeof simpan.y === "number") setMiniPos({ x: simpan.x, y: Math.min(simpan.y, Math.max(0, window.innerHeight - 170)) });
+      if (simpan && typeof simpan.x === "number" && typeof simpan.y === "number") setMiniPos({ x: simpan.x, y: Math.min(simpan.y, Math.max(0, window.innerHeight - 160)) });
     } catch (e) {}
   }, []);
   const resumeRef = useRef(0);
@@ -223,8 +223,8 @@ export default function MusikProvider({ children }) {
     const a = audio.current;
     if (!track || track.src !== "local" || !v || !a) return;
     if (Math.abs(v.currentTime - a.currentTime) > 0.25) v.currentTime = a.currentTime;
-    if (main && v.paused) v.play().catch(() => {});
-    if (!main && !v.paused) v.pause();
+    if (main && mode === "video" && v.paused) v.play().catch(() => {});
+    if ((!main || mode === "audio") && !v.paused) v.pause();
   }, [track?.key, main, mode]);
 
   useEffect(() => { document.body.dataset.player = track ? "1" : "0"; }, [track]);
@@ -547,7 +547,7 @@ export default function MusikProvider({ children }) {
     const lebar = window.innerWidth - 20;
     const tengahX = d.nx + lebar / 2;
     const dibuang = d.ny > window.innerHeight - 180 || tengahX < 0 || tengahX > window.innerWidth;
-    simpanPosisi(d.nx, Math.min(d.ny, window.innerHeight - 170));
+    simpanPosisi(d.nx, Math.min(d.ny, window.innerHeight - 160));
     if (dibuang) sembunyikanMini();
   }
 
@@ -622,8 +622,8 @@ export default function MusikProvider({ children }) {
 
   // Satu iframe untuk semua tampilan: hanya gayanya yang berubah, tidak reload
   const gayaHost = (full && modeAktif === "video")
-    ? { left: 0, right: 0, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "100%", height: "auto", aspectRatio: "16 / 9", minHeight: 0, borderRadius: 0, boxShadow: "none", zIndex: 120 }
-    : { left: miniPos.x + 10, right: "auto", top: `calc(${miniPos.y + 8}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 56, height: 56, borderRadius: 12, boxShadow: "none", zIndex: full ? 130 : 91 };
+    ? { left: 0, right: 0, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "100%", height: "auto", aspectRatio: "16 / 9", minHeight: 0, borderRadius: 0, boxShadow: "none", zIndex: 95 }
+    : { left: miniPos.x + 10, right: "auto", top: `calc(${miniPos.y + 8}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 56, height: 56, borderRadius: 12, boxShadow: "none", zIndex: full ? 95 : 51 };
 
   const nilai = {
     muted, toggleMute,
@@ -683,7 +683,7 @@ export default function MusikProvider({ children }) {
         </div>
       ) : null}
 
-      {track && miniAktif && (!full || (yt && modeAktif === "audio")) && (!miniHidden || miniLeaving) && typeof document !== "undefined" ? createPortal(
+      {track && miniAktif && !full && (!miniHidden || miniLeaving) && typeof document !== "undefined" ? createPortal(
         <MiniPlayer
           barRef={barRef}
           diAtasFull={full}
@@ -771,7 +771,7 @@ function MiniPlayer({ barRef, pos, onDragMulai, onDragGeser, onDragLepas, onSemb
     top: `calc(${pos.y}px + env(safe-area-inset-top, 0px))`,
     bottom: "auto",
     height: 72,
-    zIndex: diAtasFull ? 125 : 85,
+    zIndex: 50,
     margin: 0,
     padding: 0,
     borderRadius: 18,
@@ -852,7 +852,7 @@ function MiniFab({ fabRef, onMulai, onGeser, onLepas }) {
       onPointerDown={onMulai} onPointerMove={onGeser} onPointerUp={onLepas} onPointerCancel={onLepas}
       style={{
         position: "fixed", right: 16, bottom: "calc(92px + env(safe-area-inset-bottom, 0px))",
-        width: 64, height: 64, borderRadius: "50%", zIndex: 86,
+        width: 64, height: 64, borderRadius: "50%", zIndex: 60,
         background: "#141414", boxShadow: "0 10px 26px rgba(0,0,0,0.45)",
         touchAction: "none", userSelect: "none", cursor: "pointer",
         transition: "transform .15s ease", animation: "musNaik .3s ease both",
@@ -879,7 +879,7 @@ function TempatSampah() {
       position: "fixed", left: "50%", bottom: "calc(24px + env(safe-area-inset-bottom, 0px))",
       transform: "translateX(-50%)", width: 72, height: 72, borderRadius: "50%",
       background: "rgba(239,68,68,0.18)", border: "1px solid rgba(239,68,68,0.5)",
-      display: "grid", placeItems: "center", zIndex: 87, color: "#f87171",
+      display: "grid", placeItems: "center", zIndex: 62, color: "#f87171",
     }}>
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
     </div>
