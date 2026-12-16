@@ -756,3 +756,36 @@ body [aria-label="Tampilkan pemutar"] {
 @media (prefers-reduced-motion: reduce) {
   .mus-bottom, body [aria-label="Tampilkan pemutar"] { transition: none !important; }
 }
+
+
+/* ===== FIX MIRIP REFERENSI: tombol tanpa kotak, pil mengambang, judul 2 baris, animasi lentur ===== */
+.fp button { border: 0; box-shadow: none; }
+.fp-toggle-pill {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  padding: 6px;
+  border-radius: 999px;
+}
+.fp-toggle-pill button { background: transparent; }
+.fp-toggle-pill button.aktif { background: #f4f4f4; color: #0a0a0a; }
+.fp-judul { margin-top: 18px; }
+.fp-judul-teks b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.fp-judul-teks span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-berikut { cursor: pointer; }
+.fp { animation: fpNaikLentur 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes fpNaikLentur {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.mus-bottom { z-index: 100 !important; }
+.mus-bnav { text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .fp { animation: none !important; } }

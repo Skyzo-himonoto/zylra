@@ -112,12 +112,17 @@ export default function Musik() {
 
       <nav className={"mus-bottom" + (navSembunyi ? " mus-bottom-sembunyi" : "")} aria-label="Navigasi musik">
         {TAB.map((x) => (
-          <button key={x.k} className={"mus-bnav" + (tab === x.k ? " aktif" : "")} onClick={() => setTab(x.k)}>
-            <span className="mus-bnav-pill">
-              <BnavIkon k={x.k} />
-            </span>
-            <span className="mus-bnav-teks">{x.t}</span>
-          </button>
+          {x.k === "beranda" ? (
+            <Link key={x.k} href="/home" className="mus-bnav">
+              <span className="mus-bnav-pill"><BnavIkon k={x.k} /></span>
+              <span className="mus-bnav-teks">{x.t}</span>
+            </Link>
+          ) : (
+            <button key={x.k} className={"mus-bnav" + (tab === x.k ? " aktif" : "")} onClick={() => setTab(x.k)}>
+              <span className="mus-bnav-pill"><BnavIkon k={x.k} /></span>
+              <span className="mus-bnav-teks">{x.t}</span>
+            </button>
+          )}
         ))}
       </nav>
       <Toast />
