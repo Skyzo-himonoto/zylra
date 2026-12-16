@@ -159,7 +159,19 @@ export default function MusikProvider({ children }) {
   const dragRef = useRef(null);
   const fabGeserRef = useRef(null);
   const volumeRef = useRef(100);
+  const fullRef = useRef(false);
+  const ignorePopRef = useRef(false);
   const pathname = usePathname();
+  useEffect(() => { fullRef.current = full; }, [full]);
+  // Back HP saat player penuh terbuka: tutup player dulu, tetap di /musik
+  useEffect(() => {
+    function saatPop() {
+      if (ignorePopRef.current) { ignorePopRef.current = false; return; }
+      if (fullRef.current) { fullRef.current = false; setFull(false); }
+    }
+    window.addEventListener("popstate", saatPop);
+    return () => window.removeEventListener("popstate", saatPop);
+  }, []);
   const posisiRef = useRef(0);
   useEffect(() => {
     if (window.__zylraProviderAktif) console.warn("MusikProvider terpasang lebih dari sekali. Pastikan hanya ada di app/layout.js.");
@@ -271,7 +283,7 @@ export default function MusikProvider({ children }) {
     } else {
       // Audius dan lagu lokal sama-sama lewat <audio>; lagu lokal juga punya <video> yang ikut
       a.src = t.audio;
-      a.volume = 1;
+      a.volume = volumeRef.current / 100;
       setMemuat(true);
       a.play().catch(() => {});
       setPosisi(0);
@@ -481,6 +493,17 @@ export default function MusikProvider({ children }) {
   const punyaVideo = !!track && (track.src === "yt" || track.src === "local");
   const modeAktif = punyaVideo ? mode : "audio";
 
+  // Satu-satunya cara menutup player penuh: v / swipe. Kembali ke /musik, musik tetap jalan.
+  function tutupPemutar() {
+    if (!fullRef.current) return;
+    fullRef.current = false;
+    setFull(false);
+    if (window.history.state && window.history.state.zylraFull) {
+      ignorePopRef.current = true;
+      window.history.back();
+    }
+  }
+
   function toggleMute() {
     const t = trackRef.current;
     if (!t) return;
@@ -593,12 +616,12 @@ export default function MusikProvider({ children }) {
     putar, toggle, next, prev, seek, berhenti, toggleShuffle, cycleRepeat,
     sudahSuka, toggleSuka,
     antrian: queueRef.current, indeks: idxRef.current,
-    bukaFull: () => { setFull(true); setMiniHidden(false); },
-    tutupFull: () => {
-      if (trackRef.current) { setMiniAktif(true); setMiniHidden(false); }
-      if (t?.src === "yt") { resumeRef.current = posisiRef.current; setMain(false); }
-      setFull(false);
+    bukaFull: () => {
+      setFull(true);
+      setMiniHidden(false);
+      try { window.history.pushState({ ...(window.history.state || {}), zylraFull: 1 }, "", window.location.href); } catch (e) {}
     },
+    tutupFull: () => tutupPemutar(),
   };
 
   const yt = track?.src === "yt";
@@ -661,14 +684,13 @@ function FullPlayer() {
   const pos = geser ?? m.posisi;
   const sisa = Math.max(0, (m.durasi || 0) - pos);
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
-  const segeraHadir = () => toast("Segera hadir di langkah berikutnya");
+  const segeraHadir = () => {};
   const videoAktif = m.punyaVideo && m.mode === "video";
   const geserY = useRef(0);
   const tutupTombol = (nama) => (e) => {
-    if (e.type === "touchstart") e.preventDefault();
     e.stopPropagation();
     console.log(`CLOSE ${nama} CLICKED`);
-    m.tutupFull();
+    tutupPemutar();
   };
   const tutupStyle = (sisi) => ({
     position: "fixed", top: 12, [sisi]: 12, width: 48, height: 48, zIndex: 9999,
@@ -691,7 +713,7 @@ function FullPlayer() {
   return (
     <>
     <div className="fp" style={{ ...gayaFp, paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))" }}>
-      <div className="fp-atas" onTouchStart={(e) => { geserY.current = e.touches[0].clientY; }} onTouchEnd={(e) => { if (e.changedTouches[0].clientY - geserY.current > 60) { console.log("CLOSE SWIPE"); m.tutupFull(); } }}>
+      <div className="fp-atas" onTouchStart={(e) => { geserY.current = e.touches[0].clientY; }} onTouchEnd={(e) => { if (e.changedTouches[0].clientY - geserY.current > 60) { console.log("CLOSE SWIPE"); tutupPemutar(); } }}>
         <span style={{ width: 48, height: 48, display: "inline-block", flexShrink: 0 }} />
         <div className="fp-atas-teks"><small>Lagu sekarang</small><b>Zylra Music</b></div>
         <div className="fp-atas-kanan" style={{ display: "flex" }}>
@@ -751,6 +773,12 @@ function FullPlayer() {
         <button onClick={segeraHadir} aria-label="Pengaturan" style={{ ...ikon, width: 40, height: 40 }}><Ikon n="queue" size={22} /></button>
       </div>
 
+      <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 14px" }}>
+        <Ikon n={m.volume === 0 ? "muted" : "volume"} size={18} />
+        <input type="range" min="0" max="100" step="1" value={m.volume} onChange={(e) => m.setVolume(Number(e.target.value))} aria-label="Volume" style={{ flex: 1, minWidth: 0, width: "100%", accentColor: "#ffffff" }} />
+        <span style={{ fontSize: 12, color: "#9ca3af", minWidth: 36, textAlign: "right" }}>{m.volume}%</span>
+      </div>
+
       <div className="fp-berikut" onClick={segeraHadir} role="button" style={{ marginBottom: 0 }}>
         {berikut?.sampul ? <img src={berikut.sampul} alt="" /> : <div className="fp-berikut-kosong" />}
         <div className="fp-berikut-teks">
@@ -763,8 +791,7 @@ function FullPlayer() {
     </div>
     {typeof document !== "undefined" ? createPortal(
       <>
-        <button type="button" className="tutup-btn" aria-label="Tutup pemutar (v)" onTouchStart={tutupTombol("v")} onClick={tutupTombol("v")} style={tutupStyle("left")}><Ikon n="down" size={24} /></button>
-        <button type="button" className="tutup-btn" aria-label="Tutup pemutar (X)" onTouchStart={tutupTombol("X")} onClick={tutupTombol("X")} style={tutupStyle("right")}><Ikon n="close" size={18} /></button>
+        <button type="button" className="tutup-btn" aria-label="Tutup pemutar" onTouchStart={tutupTombol("v")} onClick={tutupTombol("v")} style={tutupStyle("left")}><Ikon n="down" size={24} /></button>
       </>,
       document.body
     ) : null}
