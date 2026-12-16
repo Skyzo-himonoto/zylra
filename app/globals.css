@@ -805,3 +805,6 @@ body [aria-label="Tampilkan pemutar"] {
   border: 1px solid rgba(255, 255, 255, 0.3) !important;
   border-radius: 50%;
 }
+
+/* Navigasi lama di halaman /musik disembunyikan; Dock yang dipakai */
+body[data-musik="1"] .mus-bottom { display: none !important; }

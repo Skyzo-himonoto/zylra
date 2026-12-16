@@ -151,6 +151,7 @@ export default function MusikProvider({ children }) {
   const barTimerRef = useRef(null);
   const [miniPos, setMiniPos] = useState({ x: 10, y: 60 });
   const [miniHidden, setMiniHidden] = useState(false);
+  const [dockRect, setDockRect] = useState(null);
   const [fabDrag, setFabDrag] = useState(false);
   const barRef = useRef(null);
   const hostRef = useRef(null);
@@ -576,57 +577,17 @@ export default function MusikProvider({ children }) {
     setMiniHidden(false);
   }
 
-  // Tombol Play/Pause di FAB: untuk YouTube, tampilkan Mini Bar lagi (pemutar harus terlihat)
-  function toggleDariFab() {
-    if (trackRef.current?.src === "yt") { tampilkanMini(); return; }
-    toggle();
-  }
-
-  // ----- Drag FAB. Dilepas di zona tempat sampah = stop lagu. Ketuk = tampilkan Mini Bar. -----
-  function mulaiDragFab(e) {
-    const fab = fabRef.current;
-    if (!fab) return;
-    fab.setPointerCapture?.(e.pointerId);
-    fabGeserRef.current = { sx: e.clientX, sy: e.clientY, moved: false, dx: 0, dy: 0, toggle: !!(e.target.closest && e.target.closest("[data-play]")) };
-  }
-
-  function geserDragFab(e) {
-    const g = fabGeserRef.current;
-    const fab = fabRef.current;
-    if (!g || !fab) return;
-    g.dx = e.clientX - g.sx;
-    g.dy = e.clientY - g.sy;
-    if (!g.moved && Math.hypot(g.dx, g.dy) > 6) { g.moved = true; setFabDrag(true); }
-    if (g.moved) fab.style.transform = `translate(${g.dx}px, ${g.dy}px) scale(1.05)`;
-  }
-
-  function lepasDragFab(e) {
-    const g = fabGeserRef.current;
-    const fab = fabRef.current;
-    fabGeserRef.current = null;
-    setFabDrag(false);
-    if (!g) return;
-    if (fab) {
-      fab.style.transition = "transform .35s cubic-bezier(0.34, 1.56, 0.64, 1)";
-      fab.style.transform = "";
-      setTimeout(() => { fab.style.transition = ""; }, 360);
-    }
-    if (!g.moved) {
-      if (g.toggle) toggleDariFab(); else tampilkanMini();
-      return;
-    }
-    const pusat = { x: window.innerWidth - 16 - 32 + g.dx, y: window.innerHeight - 92 - 32 + g.dy };
-    const diTempatSampah = pusat.y > window.innerHeight - 170 && Math.abs(pusat.x - window.innerWidth / 2) < 70;
-    if (diTempatSampah) berhenti();
-  }
-
   // Satu iframe untuk semua tampilan: hanya gayanya yang berubah, tidak reload
   const gayaHost = (full && modeAktif === "video")
     ? { left: 0, right: 0, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "100%", height: "auto", aspectRatio: "16 / 9", minHeight: 0, borderRadius: 0, boxShadow: "none", zIndex: 95 }
-    : { left: miniPos.x + 10, right: "auto", top: `calc(${miniPos.y + 8}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 56, height: 56, borderRadius: 12, boxShadow: "none", zIndex: full ? 95 : 51 };
+    : full
+      ? { left: miniPos.x + 10, right: "auto", top: `calc(${miniPos.y + 8}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 56, height: 56, borderRadius: 12, boxShadow: "none", zIndex: 95 }
+      : dockRect
+        ? { left: dockRect.left, right: "auto", top: dockRect.top, bottom: "auto", width: dockRect.width, height: dockRect.height, borderRadius: 12, boxShadow: "none", zIndex: 51 }
+        : { left: 16, right: "auto", top: "calc(100vh - 80px)", bottom: "auto", width: 48, height: 48, borderRadius: 12, boxShadow: "none", zIndex: 51 };
 
   const nilai = {
-    muted, toggleMute,
+    muted, toggleMute, dockRect, setDockRect,
     track, main, memuat, posisi, durasi, full, shuffle, repeat, suka, riwayat, blokir,
     mode: modeAktif, pilihMode, punyaVideo, volume, setVolume,
     putar, toggle, next, prev, seek, berhenti, toggleShuffle, cycleRepeat,
@@ -647,8 +608,8 @@ export default function MusikProvider({ children }) {
     <Ctx.Provider value={nilai}>
       {children}
 
-      {/* Lagu YouTube (Opsi B): satu iframe resmi, disembunyikan saat mode Audio */}
-      {track && yt && (full || (miniAktif && !miniHidden)) && typeof document !== "undefined" ? createPortal(
+      {/* Lagu YouTube: satu iframe resmi. Tampil di slot cover Dock, atau di player penuh (Mode Video / Mode Audio). */}
+      {track && yt && typeof document !== "undefined" ? createPortal(
         <div ref={hostRef} className="mus-yt" style={{ ...gayaHost, background: "#000" }} onClick={toggle} role="presentation">
           <iframe
             ref={frame}
@@ -683,209 +644,12 @@ export default function MusikProvider({ children }) {
         </div>
       ) : null}
 
-      {track && miniAktif && !full && (!miniHidden || miniLeaving) && typeof document !== "undefined" ? createPortal(
-        <MiniPlayer
-          barRef={barRef}
-          diAtasFull={full}
-          animasi={miniAnim === "keFab" ? "barKeFab .3s cubic-bezier(0.22, 1, 0.36, 1) both" : miniAnim === "dariFab" ? "barDariFab .3s cubic-bezier(0.22, 1, 0.36, 1) both" : "musNaik .3s ease both"}
-          pos={miniPos}
-          onSembunyi={sembunyikanMini}
-          onDragMulai={mulaiDragBar}
-          onDragGeser={geserDragBar}
-          onDragLepas={lepasDragBar}
-        />,
-        document.body
-      ) : null}
-      {track && !full && miniAktif && miniHidden && typeof document !== "undefined" ? createPortal(
-        <MiniFab
-          fabRef={fabRef}
-          onMulai={mulaiDragFab}
-          onGeser={geserDragFab}
-          onLepas={lepasDragFab}
-        />,
-        document.body
-      ) : null}
-      {fabDrag && typeof document !== "undefined" ? createPortal(<TempatSampah />, document.body) : null}
       {track && full ? <FullPlayer /> : null}
     </Ctx.Provider>
   );
 }
 
 // ===== Mini player atas: 72px, background cover diblur + redup, lirik 2 baris, tanpa iframe =====
-function parseLrcMini(lrc) {
-  const hasil = [];
-  for (const baris of String(lrc || "").split("\n")) {
-    const m = baris.match(/^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)$/);
-    if (!m) continue;
-    const teks = m[4].replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
-    if (!teks) continue;
-    const ms = m[3] ? Number(m[3].padEnd(3, "0")) : 0;
-    hasil.push({ t: Number(m[1]) * 60 + Number(m[2]) + ms / 1000, teks });
-  }
-  return hasil.sort((x, y) => x.t - y.t);
-}
-
-function MiniLirik({ judul, artis, durasi, posisi }) {
-  const [baris, setBaris] = useState(null);
-  useEffect(() => {
-    let batal = false;
-    setBaris(null);
-    const qs = new URLSearchParams({ artist: artis || "", track: judul || "" });
-    if (durasi) qs.set("duration", String(Math.round(durasi)));
-    fetch(`/api/lirik?${qs}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((j) => { if (!batal) setBaris(parseLrcMini(j.synced)); })
-      .catch(() => { if (!batal) setBaris([]); });
-    return () => { batal = true; };
-  }, [judul, artis]);
-
-  const gaya = { fontSize: 11, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
-  if (baris === null) return <div style={{ ...gaya, color: "rgba(255,255,255,0.5)" }}>Memuat lirik…</div>;
-  if (!baris.length) return <div style={{ ...gaya, color: "rgba(255,255,255,0.5)" }}>Lirik tidak tersedia</div>;
-
-  let i = -1;
-  for (let k = 0; k < baris.length; k++) {
-    if (posisi + 0.2 >= baris[k].t) i = k;
-    else break;
-  }
-  const satu = i >= 0 ? baris[i].teks : "♪";
-  const dua = i + 1 < baris.length ? baris[i + 1].teks : "";
-  return (
-    <div>
-      <div key={"a" + i} style={{ ...gaya, color: "#ffffff", fontWeight: 700 }}>{satu}</div>
-      <div style={{ ...gaya, color: "rgba(255,255,255,0.55)" }}>{dua || "\u00a0"}</div>
-    </div>
-  );
-}
-
-function MiniPlayer({ barRef, pos, onDragMulai, onDragGeser, onDragLepas, onSembunyi, animasi, diAtasFull }) {
-  const m = useMusik();
-  const t = m.track;
-  const yt = t.src === "yt";
-  const persen = m.durasi ? Math.min(100, (m.posisi / m.durasi) * 100) : 0;
-  const gaya = {
-    position: "fixed",
-    left: pos.x,
-    right: "auto",
-    width: "calc(100vw - 20px)",
-    top: `calc(${pos.y}px + env(safe-area-inset-top, 0px))`,
-    bottom: "auto",
-    height: 72,
-    zIndex: 50,
-    margin: 0,
-    padding: 0,
-    borderRadius: 18,
-    overflow: "hidden",
-    background: "#0d0d0d",
-    border: "1px solid rgba(255,255,255,0.08)",
-    boxShadow: "0 10px 26px rgba(0,0,0,0.4)",
-    touchAction: "none",
-    userSelect: "none",
-    animation: animasi || "musNaik .3s ease both",
-  };
-  function seekDariBar(e) {
-    const r = e.currentTarget.getBoundingClientRect();
-    const rasio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-    if (m.durasi) m.seek(rasio * m.durasi, "progressMiniBar");
-  }
-  const tombol = { color: "#ffffff", background: "transparent", padding: 0, flexShrink: 0, display: "grid", placeItems: "center" };
-  const slot = { width: 56, height: 56 };
-  return (
-    <div ref={barRef} className={"mus-mini" + (yt ? " mus-mini-yt" : "")} style={gaya}
-      onPointerDown={onDragMulai} onPointerMove={onDragGeser} onPointerUp={onDragLepas} onPointerCancel={onDragLepas}>
-      <style>{`
-        @media (max-width: 420px) { .mus-mini-ekstra { display: none !important; } }
-        @media (max-width: 420px) { .mus-mini-stop { display: none !important; } }
-      `}</style>
-      <div aria-hidden="true" style={{
-        position: "absolute", inset: -24,
-        backgroundImage: t.sampul ? `url("${t.sampul}")` : "none",
-        backgroundSize: "cover", backgroundPosition: "center",
-        filter: "blur(22px) saturate(1.1)", opacity: 0.35,
-      }} />
-
-      <div style={{ position: "relative", height: "100%", display: "flex", alignItems: "center", gap: 12, padding: "0 8px 8px 10px", boxSizing: "border-box" }}>
-        {/* KIRI: YouTube = slot 120x68 untuk pemutar. Audio = cover 56x56. */}
-        <div onClick={m.bukaFull} role="button" aria-label="Buka pemutar" style={{ ...slot, flexShrink: 0, borderRadius: 12, overflow: "hidden", background: "#000", position: "relative", cursor: "pointer" }}>
-          {!yt && t.sampul ? <img src={t.sampul} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
-        </div>
-
-        {/* TENGAH: judul + artis (ellipsis) + lirik 2 baris */}
-        <div className="mus-mini-teks" onClick={m.bukaFull} style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", cursor: "pointer" }}>
-          <b style={{ fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "#ffffff" }}>{t.nama}</b>
-          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.artis}{yt ? " · Video" : ""}</span>
-          <MiniLirik judul={t.nama} artis={t.artis} durasi={m.durasi} posisi={m.posisi} />
-        </div>
-
-        {/* KANAN: kontrol di dalam bar, jarak 6px, tidak nempel pinggir */}
-        <div style={{ display: "flex", alignItems: "center", gap: 0, flexShrink: 0 }}>
-          <button className="mus-mini-ekstra" onClick={m.toggleShuffle} aria-label="Acak" style={{ ...tombol, width: 28, height: 40, color: m.shuffle ? "#1ED760" : "#ffffff" }}><Ikon n="shuffle" size={16} /></button>
-          <button onClick={m.prev} aria-label="Sebelumnya" style={{ ...tombol, width: 40, height: 40 }}><Ikon n="prev" size={20} /></button>
-          <button onClick={m.toggle} aria-label={m.main ? "Jeda" : "Putar"} style={{ ...tombol, width: 48, height: 48, borderRadius: "50%", background: "#ffffff", color: "#0a0a0a" }}><Ikon n={m.main ? "pause" : "play"} size={22} /></button>
-          <button onClick={m.next} aria-label="Berikutnya" style={{ ...tombol, width: 40, height: 40 }}><Ikon n="next" size={20} /></button>
-          <button className="mus-mini-ekstra" onClick={m.cycleRepeat} aria-label="Ulangi" style={{ ...tombol, width: 28, height: 40, color: m.repeat !== "off" ? "#1ED760" : "#ffffff" }}><Ikon n="repeat" size={16} /></button>
-          <button className="mus-mini-stop" onClick={m.berhenti} aria-label="Stop" style={{ ...tombol, width: 24, height: 40, marginLeft: 4, color: "rgba(255,255,255,0.8)" }}>
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect width="12" height="12" rx="2" fill="currentColor" /></svg>
-          </button>
-          <button onClick={onSembunyi} aria-label="Sembunyikan" style={{ ...tombol, width: 24, height: 40, marginLeft: 4, color: "rgba(255,255,255,0.8)" }}><Ikon n="close" size={14} /></button>
-        </div>
-      </div>
-
-      <div onClick={seekDariBar} aria-label="Posisi lagu" role="slider" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 12, cursor: "pointer", display: "flex", alignItems: "flex-end" }}>
-        <div style={{ width: "100%", height: 3, background: "rgba(255,255,255,0.12)" }}>
-          <i style={{ display: "block", height: "100%", width: persen + "%", background: "#1ED760", transition: "width .25s linear" }} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// FAB bulat di kanan: thumbnail + ring progress hijau + tombol Play/Pause kecil di tengah
-function MiniFab({ fabRef, onMulai, onGeser, onLepas }) {
-  const m = useMusik();
-  const t = m.track;
-  const persen = m.durasi ? Math.min(100, (m.posisi / m.durasi) * 100) : 0;
-  const R = 29;
-  const K = 2 * Math.PI * R;
-  return (
-    <div ref={fabRef} role="button" aria-label="Tampilkan pemutar"
-      onPointerDown={onMulai} onPointerMove={onGeser} onPointerUp={onLepas} onPointerCancel={onLepas}
-      style={{
-        position: "fixed", right: 16, bottom: "calc(92px + env(safe-area-inset-bottom, 0px))",
-        width: 64, height: 64, borderRadius: "50%", zIndex: 60,
-        background: "#141414", boxShadow: "0 10px 26px rgba(0,0,0,0.45)",
-        touchAction: "none", userSelect: "none", cursor: "pointer",
-        transition: "transform .15s ease", animation: "musNaik .3s ease both",
-      }}>
-      <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-        <circle cx="32" cy="32" r={R} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="3" />
-        <circle cx="32" cy="32" r={R} fill="none" stroke="#1ED760" strokeWidth="3" strokeLinecap="round"
-          strokeDasharray={`${(persen / 100) * K} ${K}`} transform="rotate(-90 32 32)" />
-      </svg>
-      <div style={{ position: "absolute", left: 8, top: 8, width: 48, height: 48, borderRadius: "50%", overflow: "hidden", background: "#000" }}>
-        {t.sampul ? <img src={t.sampul} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : null}
-      </div>
-      <div data-play="1" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 22, height: 22, borderRadius: "50%", background: "rgba(0,0,0,0.55)", color: "#ffffff", display: "grid", placeItems: "center" }}>
-        <Ikon n={m.main ? "pause" : "play"} size={12} />
-      </div>
-    </div>
-  );
-}
-
-// Area tempat sampah: muncul saat FAB diseret. Dilepas di sini = stop lagu.
-function TempatSampah() {
-  return (
-    <div aria-hidden="true" style={{
-      position: "fixed", left: "50%", bottom: "calc(24px + env(safe-area-inset-bottom, 0px))",
-      transform: "translateX(-50%)", width: 72, height: 72, borderRadius: "50%",
-      background: "rgba(239,68,68,0.18)", border: "1px solid rgba(239,68,68,0.5)",
-      display: "grid", placeItems: "center", zIndex: 62, color: "#f87171",
-    }}>
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
-    </div>
-  );
-}
-
 // ===== Full player: tombol tanpa kotak, pil Audio/Video mengambang di cover, kontrol satu baris di tengah =====
 function FullPlayer() {
   const m = useMusik();

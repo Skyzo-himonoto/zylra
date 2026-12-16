@@ -1,5 +1,6 @@
 import "./globals.css";
 import MusikProvider from "../components/MusikProvider";
+import FloatingDock from "../components/FloatingDock";
 
 export const metadata = {
   title: "Zylra: Absen Eskul",
@@ -13,7 +14,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="id" data-tema="terang">
-      <body><MusikProvider>{children}</MusikProvider></body>
+      <body><MusikProvider><FloatingDock />{children}</MusikProvider></body>
     </html>
   );
 }
