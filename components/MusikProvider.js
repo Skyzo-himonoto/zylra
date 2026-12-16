@@ -915,9 +915,10 @@ function FullPlayer() {
   return (
     <div className="fp" style={{ ...gayaFp, paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))" }}>
       <div className="fp-atas">
-        <button onClick={m.tutupFull} aria-label="Tutup" style={{ ...ikon, width: 40, height: 40 }}><Ikon n="down" size={28} /></button>
+        <button className="fp-tutup" onClick={m.tutupFull} aria-label="Tutup" style={{ ...ikon, width: 48, height: 48 }}><Ikon n="down" size={28} /></button>
         <div className="fp-atas-teks"><small>Lagu sekarang</small><b>Zylra Music</b></div>
         <div className="fp-atas-kanan" style={{ display: "flex" }}>
+          <button onClick={m.tutupFull} aria-label="Tutup pemutar" style={{ ...ikon, width: 44, height: 44 }}><Ikon n="close" size={18} /></button>
           <button onClick={segeraHadir} aria-label="Lirik" style={{ ...ikon, width: 36, height: 40 }}><Ikon n="lyrics" size={20} /></button>
           <button onClick={segeraHadir} aria-label="Antrean" style={{ ...ikon, width: 36, height: 40 }}><Ikon n="queue" size={20} /></button>
           <button onClick={m.toggleMute} aria-label={m.muted ? "Nyalakan suara" : "Bisukan"} style={{ ...ikon, width: 36, height: 40 }}><Ikon n={m.muted ? "muted" : "volume"} size={20} /></button>

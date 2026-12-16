@@ -790,3 +790,18 @@ body [aria-label="Tampilkan pemutar"] {
 .fp-atas > button:first-child { width: 44px !important; height: 44px !important; }
 .mus-bnav { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .fp { animation: none !important; } }
+
+
+/* Tombol tutup player penuh: selalu di pojok kiri atas, tidak tertutup header */
+.fp-atas { padding-left: 56px; }
+.fp-tutup {
+  position: fixed !important;
+  top: 8px !important;
+  left: 8px !important;
+  width: 48px !important;
+  height: 48px !important;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.6) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  border-radius: 50%;
+}

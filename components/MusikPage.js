@@ -178,7 +178,7 @@ export default function MusikPage() {
   }
 
   useEffect(() => {
-    const t = setTimeout(() => setQ(input.trim()), 400);
+    const t = setTimeout(() => setQ(input.trim()), 500);
     return () => clearTimeout(t);
   }, [input]);
 
