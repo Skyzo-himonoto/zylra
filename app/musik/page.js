@@ -112,7 +112,7 @@ export default function Musik() {
 
       <nav className={"mus-bottom" + (navSembunyi ? " mus-bottom-sembunyi" : "")} aria-label="Navigasi musik">
         {TAB.map((x) => (
-          {x.k === "beranda" ? (
+          x.k === "beranda" ? (
             <Link key={x.k} href="/home" className="mus-bnav">
               <span className="mus-bnav-pill"><BnavIkon k={x.k} /></span>
               <span className="mus-bnav-teks">{x.t}</span>
