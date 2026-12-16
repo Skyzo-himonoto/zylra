@@ -16,6 +16,35 @@ const TAB = [
 export default function Musik() {
   const [tab, setTab] = useState("beranda");
   const [pasang, setPasang] = useState(null);
+  const [navSembunyi, setNavSembunyi] = useState(false);
+
+  // Scroll ke atas: pil navigasi + FAB ngumpet. Scroll ke bawah: muncul lagi. Threshold 40px, delay 50ms.
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let akumulasi = 0;
+    let timer = null;
+    function saatScroll() {
+      const y = window.scrollY;
+      const d = y - lastY;
+      lastY = y;
+      if (Math.abs(d) < 1) return;
+      akumulasi = Math.sign(d) === Math.sign(akumulasi) ? akumulasi + d : d;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (y < 40) setNavSembunyi(false);
+        else if (akumulasi <= -40) setNavSembunyi(true);
+        else if (akumulasi >= 40) setNavSembunyi(false);
+        akumulasi = 0;
+      }, 50);
+    }
+    window.addEventListener("scroll", saatScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", saatScroll); clearTimeout(timer); };
+  }, []);
+
+  useEffect(() => {
+    document.body.dataset.navHidden = navSembunyi ? "1" : "0";
+    return () => { delete document.body.dataset.navHidden; };
+  }, [navSembunyi]);
 
   useEffect(() => {
     document.body.dataset.musik = "1";
@@ -81,7 +110,7 @@ export default function Musik() {
         )}
       </main>
 
-      <nav className="mus-bottom" aria-label="Navigasi musik">
+      <nav className={"mus-bottom" + (navSembunyi ? " mus-bottom-sembunyi" : "")} aria-label="Navigasi musik">
         {TAB.map((x) => (
           <button key={x.k} className={"mus-bnav" + (tab === x.k ? " aktif" : "")} onClick={() => setTab(x.k)}>
             <span className="mus-bnav-pill">

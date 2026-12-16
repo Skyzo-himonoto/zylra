@@ -144,6 +144,9 @@ export default function MusikProvider({ children }) {
   const [ytSiap, setYtSiap] = useState(false);
   const [volume, setVolumeState] = useState(80);
   const [miniAktif, setMiniAktif] = useState(false);
+  const [miniLeaving, setMiniLeaving] = useState(false);
+  const [miniAnim, setMiniAnim] = useState("naik");
+  const barTimerRef = useRef(null);
   const [miniPos, setMiniPos] = useState({ x: 10, y: 60 });
   const [miniHidden, setMiniHidden] = useState(false);
   const [fabDrag, setFabDrag] = useState(false);
@@ -247,8 +250,14 @@ export default function MusikProvider({ children }) {
     const a = audio.current;
     if (!t) return;
     if (t.src === "yt") {
+      console.log("PLAY VIDEO: " + t.nama);
       setYtSiap(false);
       resumeRef.current = 0;
+      clearTimeout(barTimerRef.current);
+      setMiniAktif(true);
+      setMiniLeaving(false);
+      setMiniHidden(false);
+      setMiniAnim("naik");
       a.pause();
       a.removeAttribute("src");
       a.load();
@@ -319,6 +328,9 @@ export default function MusikProvider({ children }) {
       if (window.localStorage.getItem("zylra-debug") === "1") console.log("[yt]", d.event, d.info ?? "", d.data ?? "");
       if (d.event === "onReady") {
         setYtSiap(true);
+        console.log("PLAYER READY");
+        frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "unMute", args: [] }), "*");
+        frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*");
         if (resumeRef.current > 0) {
           frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [resumeRef.current, true] }), "*");
           resumeRef.current = 0;
@@ -326,6 +338,7 @@ export default function MusikProvider({ children }) {
         frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [volumeRef.current] }), "*");
       }
       if (d.event === "onStateChange" && [1, 2, 3, 5].includes(d.info)) setYtSiap(true);
+      if (d.event === "onStateChange") console.log("PLAYER STATE: " + ({ "-1": "unstarted", "0": "ended", "1": "playing", "2": "paused", "3": "buffering", "5": "cued" }[String(d.info)] ?? d.info));
       if (d.event === "onError") tanganiYTRef.current();
       if (d.event === "onStateChange") {
         if (d.info === 1) { setMain(true); setMemuat(false); }
@@ -523,11 +536,25 @@ export default function MusikProvider({ children }) {
   // Sembunyikan Mini Bar jadi FAB. Lagu tetap jalan; untuk YouTube, pemutar dilepas dan posisinya disimpan.
   function sembunyikanMini() {
     const t = trackRef.current;
-    if (t?.src === "yt") { resumeRef.current = posisiRef.current; setMain(false); }
-    setMiniHidden(true);
+    if (t?.src === "yt") {
+      resumeRef.current = posisiRef.current;
+      setMain(false);
+      frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "*");
+    }
+    setMiniLeaving(true);
+    setMiniAnim("keFab");
+    clearTimeout(barTimerRef.current);
+    barTimerRef.current = setTimeout(() => {
+      setMiniHidden(true);
+      setMiniLeaving(false);
+    }, 300);
   }
 
+  // FAB diklik: Mini Bar tumbuh dari pojok kanan bawah ke posisi terakhir
   function tampilkanMini() {
+    clearTimeout(barTimerRef.current);
+    setMiniLeaving(false);
+    setMiniAnim("dariFab");
     setMiniHidden(false);
   }
 
@@ -561,7 +588,11 @@ export default function MusikProvider({ children }) {
     fabGeserRef.current = null;
     setFabDrag(false);
     if (!g) return;
-    if (fab) fab.style.transform = "";
+    if (fab) {
+      fab.style.transition = "transform .35s cubic-bezier(0.34, 1.56, 0.64, 1)";
+      fab.style.transform = "";
+      setTimeout(() => { fab.style.transition = ""; }, 360);
+    }
     if (!g.moved) {
       if (g.toggle) toggleDariFab(); else tampilkanMini();
       return;
@@ -635,9 +666,10 @@ export default function MusikProvider({ children }) {
         </div>
       ) : null}
 
-      {track && !full && miniAktif && !miniHidden && typeof document !== "undefined" ? createPortal(
+      {track && !full && miniAktif && (!miniHidden || miniLeaving) && typeof document !== "undefined" ? createPortal(
         <MiniPlayer
           barRef={barRef}
+          animasi={miniAnim === "keFab" ? "barKeFab .3s cubic-bezier(0.22, 1, 0.36, 1) both" : miniAnim === "dariFab" ? "barDariFab .3s cubic-bezier(0.22, 1, 0.36, 1) both" : "musNaik .3s ease both"}
           pos={miniPos}
           onSembunyi={sembunyikanMini}
           onDragMulai={mulaiDragBar}
@@ -708,7 +740,7 @@ function MiniLirik({ judul, artis, durasi, posisi }) {
   );
 }
 
-function MiniPlayer({ barRef, pos, onDragMulai, onDragGeser, onDragLepas, onSembunyi }) {
+function MiniPlayer({ barRef, pos, onDragMulai, onDragGeser, onDragLepas, onSembunyi, animasi }) {
   const m = useMusik();
   const t = m.track;
   const yt = t.src === "yt";
@@ -731,7 +763,7 @@ function MiniPlayer({ barRef, pos, onDragMulai, onDragGeser, onDragLepas, onSemb
     boxShadow: "0 10px 26px rgba(0,0,0,0.4)",
     touchAction: "none",
     userSelect: "none",
-    animation: "musNaik .3s ease both",
+    animation: animasi || "musNaik .3s ease both",
   };
   function seekDariBar(e) {
     const r = e.currentTarget.getBoundingClientRect();

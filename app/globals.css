@@ -716,3 +716,43 @@ body[data-musik="1"] [aria-label="Tampilkan pemutar"] {
   right: 12px !important;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
 }
+
+
+/* =====================================================================
+   ANIMASI (transform + opacity saja, supaya 60fps di HP)
+   ===================================================================== */
+@keyframes barKeFab {
+  from { transform: none; opacity: 1; }
+  to   { transform: translate(calc(100vw - 110px), calc(100vh - 150px)) scale(0.5); opacity: 0; }
+}
+@keyframes barDariFab {
+  from { transform: translate(calc(100vw - 110px), calc(100vh - 150px)) scale(0.5); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+/* Pil navigasi: naik/turun dengan spring, tidak pakai display */
+.mus-bottom {
+  animation: none !important;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+.mus-bottom-sembunyi {
+  transform: translateY(160%) scale(0.95) !important;
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* FAB pemutar ikut ngumpet bersama pil saat scroll ke atas */
+body[data-nav-hidden="1"] [aria-label="Tampilkan pemutar"] {
+  transform: translateY(160%) scale(0.95) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body [aria-label="Tampilkan pemutar"] {
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mus-bottom, body [aria-label="Tampilkan pemutar"] { transition: none !important; }
+}
