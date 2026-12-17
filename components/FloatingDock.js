@@ -89,7 +89,7 @@ export default function FloatingDock() {
     window.addEventListener("pointercancel", lepasDock);
   }
 
-  if (!t || !m) return null;
+  if (!t || !m || m.full) return null; // hanya 1 player: Full ATAU Dock
 
   const ciut = mode === "ciut";
   const navTampil = !ciut && path.startsWith("/musik"); // pil navigasi hanya di halaman musik
@@ -145,6 +145,11 @@ export default function FloatingDock() {
         {!ciut ? (
           <button onClick={stop(() => setKecil(true))} aria-label="Kecilkan" style={{ ...tombol, width: 36 }}><Ikon n="close" size={16} /></button>
         ) : null}
+      </div>
+
+      {/* Progress bar tipis di dalam pil lagu */}
+      <div style={{ position: "fixed", left: 24, right: 24, height: 3, zIndex: 50, bottom: ciut ? 16 + 6 : 84 + 6, transform: ciut ? "translateY(68px)" : "translateY(0)", borderRadius: 3, background: "rgba(255,255,255,0.15)", overflow: "hidden", pointerEvents: "none", transition: TRANS }}>
+        <i style={{ display: "block", height: "100%", width: `${m.durasi ? Math.min(100, (m.posisi / m.durasi) * 100) : 0}%`, background: "#ffffff" }} />
       </div>
 
       {/* PIL NAVIGASI. Hanya di MEKAR. Di CIUT hilang total (opacity 0, geser, tidak bisa diklik). */}

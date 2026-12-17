@@ -797,3 +797,6 @@ body [aria-label="Tampilkan pemutar"] {
 
 /* Navigasi lama di halaman /musik disembunyikan; Dock yang dipakai */
 body[data-musik="1"] .mus-bottom { display: none !important; }
+
+/* Ruang untuk Dock di bawah dashboard /musik */
+.mus-konten { padding-bottom: 140px !important; }
