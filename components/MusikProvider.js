@@ -791,7 +791,7 @@ function FullPlayer() {
     </div>
     {typeof document !== "undefined" ? createPortal(
       <>
-        <button type="button" className="tutup-btn" aria-label="Tutup pemutar" onTouchStart={tutupTombol("v")} onClick={tutupTombol("v")} style={tutupStyle("left")}><Ikon n="down" size={24} /></button>
+        <button type="button" className="tutup-btn" aria-label="Tutup pemutar" onClick={tutupTombol("v")} style={tutupStyle("left")}><Ikon n="down" size={24} /></button>
       </>,
       document.body
     ) : null}

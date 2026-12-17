@@ -7,7 +7,7 @@ import { useMusik, Ikon } from "./MusikProvider";
 // Dock tunggal di root layout. Mode CIUT (scroll ke bawah) dan MEKAR (scroll ke atas).
 // Hanya tampil kalau ada lagu. Tidak ada FAB.
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const TRANS = `bottom .25s ${EASE}, transform .25s ${EASE}, opacity .25s ${EASE}, width .25s ${EASE}`;
+const TRANS = "transform .15s ease-out, opacity .15s ease-out";
 
 const IKON_NAV = {
   beranda: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
@@ -25,17 +25,20 @@ export default function FloatingDock() {
   const lastRef = useRef(0);
   const t = m?.track;
 
-  // Arah scroll: hanya ganti mode kalau selisih > 10px (tidak kedip)
+  // Arah scroll: satu cek per frame (rAF). Mode hanya berubah kalau selisih > 10px.
   useEffect(() => {
     lastRef.current = window.scrollY;
-    function saatScroll() {
+    let frame = 0;
+    function proses() {
+      frame = 0;
       const y = window.scrollY;
       const d = y - lastRef.current;
       if (d > 10) { setMode("ciut"); lastRef.current = y; }
       else if (d < -10) { setMode("mekar"); lastRef.current = y; }
     }
+    function saatScroll() { if (!frame) frame = requestAnimationFrame(proses); }
     window.addEventListener("scroll", saatScroll, { passive: true });
-    return () => window.removeEventListener("scroll", saatScroll);
+    return () => { window.removeEventListener("scroll", saatScroll); if (frame) cancelAnimationFrame(frame); };
   }, []);
 
   // Ukur slot cover: iframe YouTube menempel di atasnya
@@ -82,7 +85,9 @@ export default function FloatingDock() {
       {/* PIL LAGU. CIUT: 1 pil di bawah (ada Home). MEKAR: di atas pil navigasi. */}
       <div style={{
         position: "fixed", left: 16, right: 16, height: 64, zIndex: 50,
-        bottom: ciut ? 16 : 84,
+        bottom: 84,
+        transform: ciut ? "translateY(68px)" : "translateY(0)",
+        willChange: "transform", backfaceVisibility: "hidden",
         borderRadius: 999, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)",
         border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", gap: 6, padding: "0 8px", boxSizing: "border-box",
         transition: TRANS,
@@ -114,7 +119,7 @@ export default function FloatingDock() {
         border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "space-around", boxSizing: "border-box",
         opacity: navTampil ? 1 : 0, transform: navTampil ? "translateY(0)" : "translateY(20px)",
         pointerEvents: navTampil ? "auto" : "none", visibility: navTampil ? "visible" : "hidden",
-        transition: `${TRANS}, visibility .25s`,
+        transition: `${TRANS}, visibility .15s`,
       }}>
         <Link href="/home" aria-label="Beranda" style={{ ...tombol, width: 60, height: 52, flexDirection: "column" }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{IKON_NAV.beranda}</svg>
@@ -136,7 +141,7 @@ export default function FloatingDock() {
         background: "rgba(0,0,0,0.7)", border: "1px solid rgba(255,255,255,0.12)", display: "grid", placeItems: "center", color: "#ffffff",
         opacity: navTampil ? 1 : 0, transform: navTampil ? "translateY(0)" : "translateY(20px)",
         pointerEvents: navTampil ? "auto" : "none", visibility: navTampil ? "visible" : "hidden",
-        transition: `${TRANS}, visibility .25s`,
+        transition: `${TRANS}, visibility .15s`,
       }}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{IKON_NAV.cari}</svg>
       </Link>
