@@ -648,7 +648,7 @@ function FullPlayer() {
     function frameFn() { frame = 0; set(y); }
     function turun(e) {
       if (e.button !== undefined && e.button !== 0) return;
-      d = { x: e.clientX, y: e.clientY, t: performance.now() };
+      d = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, el: e.currentTarget };
       aktif = false;
     }
     function gerak(e) {
@@ -657,6 +657,8 @@ function FullPlayer() {
       if (!aktif) {
         if (dy > 30 && dy > Math.abs(dx) * 1.5) {
           aktif = true;
+          // Capture hanya saat drag aktif: pointerup & pointercancel pasti sampai walau jari lepas di atas iframe
+          try { d.el.setPointerCapture(d.id); } catch (err) {}
           permukaan().forEach((el) => { el.style.transition = "none"; });
         } else return;
       }
@@ -713,7 +715,7 @@ function FullPlayer() {
 
   return (
     <>
-    <div ref={fpRef} className="fp" style={{ paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))", touchAction: "none" }}>
+    <div ref={fpRef} className="fp" style={{ background: "#000", isolation: "isolate", paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))", touchAction: "none" }}>
       {t.sampul ? (
         <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(24px) saturate(1.2)", opacity: 0.55, pointerEvents: "none" }} />
       ) : null}
