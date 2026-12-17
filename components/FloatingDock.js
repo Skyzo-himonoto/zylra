@@ -24,6 +24,7 @@ export default function FloatingDock() {
   const slotRef = useRef(null);
   const lastRef = useRef(0);
   const t = m?.track;
+  const lokal = !!t && t.src === "local"; // file sendiri: Dock cover-only
 
   // Arah scroll: satu cek per frame (rAF). Mode hanya berubah kalau selisih > 10px.
   useEffect(() => {
@@ -92,6 +93,7 @@ export default function FloatingDock() {
   if (!t || !m || m.full) return null; // hanya 1 player: Full ATAU Dock
 
   const ciut = mode === "ciut";
+  const ciutDock = ciut && !lokal; // file sendiri: Dock SELALU di atas nav (19D5)
   const navTampil = !ciut && path.startsWith("/musik"); // pil navigasi hanya di halaman musik
   const tombol = { width: 44, height: 44, display: "grid", placeItems: "center", color: "#ffffff", background: "transparent", border: 0, padding: 0, flexShrink: 0 };
   const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
@@ -121,13 +123,13 @@ export default function FloatingDock() {
       <div ref={dockRef} onPointerDown={mulaiDock} style={{
         position: "fixed", left: 16, right: 16, height: 64, zIndex: 50,
         bottom: 84,
-        transform: ciut ? "translateY(68px)" : "translateY(0)",
+        transform: ciutDock ? "translateY(68px)" : "translateY(0)",
         willChange: "transform", backfaceVisibility: "hidden",
         borderRadius: 999, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)",
         border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", gap: 6, padding: "0 8px", boxSizing: "border-box",
         transition: TRANS,
       }}>
-        {ciut ? (
+        {ciut && !lokal ? (
           <Link href="/home" aria-label="Beranda" style={tombol}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{IKON_NAV.beranda}</svg>
           </Link>
@@ -142,13 +144,13 @@ export default function FloatingDock() {
         </button>
         <button onClick={stop(m.toggle)} aria-label={m.main ? "Jeda" : "Putar"} style={tombol}><Ikon n={m.main ? "pause" : "play"} size={24} /></button>
         <button onClick={stop(m.next)} aria-label="Berikutnya" style={tombol}><Ikon n="next" size={22} /></button>
-        {!ciut ? (
+        {!ciut && !lokal ? (
           <button onClick={stop(() => setKecil(true))} aria-label="Kecilkan" style={{ ...tombol, width: 36 }}><Ikon n="close" size={16} /></button>
         ) : null}
       </div>
 
       {/* Progress bar tipis di dalam pil lagu */}
-      <div style={{ position: "fixed", left: 24, right: 24, height: 3, zIndex: 50, bottom: ciut ? 16 + 6 : 84 + 6, transform: ciut ? "translateY(68px)" : "translateY(0)", borderRadius: 3, background: "rgba(255,255,255,0.15)", overflow: "hidden", pointerEvents: "none", transition: TRANS }}>
+      <div style={{ position: "fixed", left: 24, right: 24, height: 3, zIndex: 50, bottom: ciutDock ? 16 + 6 : 84 + 6, transform: ciutDock ? "translateY(68px)" : "translateY(0)", borderRadius: 3, background: "rgba(255,255,255,0.15)", overflow: "hidden", pointerEvents: "none", transition: TRANS }}>
         <i style={{ display: "block", height: "100%", width: `${m.durasi ? Math.min(100, (m.posisi / m.durasi) * 100) : 0}%`, background: "#ffffff" }} />
       </div>
 

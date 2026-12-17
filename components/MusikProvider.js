@@ -636,8 +636,11 @@ function FullPlayer() {
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
   const segeraHadir = () => {};
   const videoAktif = m.punyaVideo && m.mode === "video";
-  // Drag FAST dari mana saja di FullPlayer. Mulai 5px; commit 35px atau 0.2px/ms. Hanya 2 hasil: Full atau Dock.
+  // Drag via TOUCH (passive: false) supaya browser tidak ambil gesture untuk scroll dashboard.
+  // Mulai 5px vertikal. Commit: dy > 35px atau velocity > 0.2px/ms ke bawah -> Dock. Selain itu -> Full.
   const fpRef = useRef(null);
+  const mRef = useRef(m);
+  mRef.current = m;
   useEffect(() => {
     const fp = fpRef.current;
     if (!fp) return;
@@ -648,63 +651,72 @@ function FullPlayer() {
     let d = null, aktif = false, y = 0, frame = 0, timer = 0, sudahCommit = false;
     function set(v) { permukaan().forEach((el) => { el.style.translate = `0 ${v}px`; }); }
     function frameFn() { frame = 0; set(y); }
-    function turun(e) {
-      if (e.button !== undefined && e.button !== 0) return;
-      d = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    function mulai(e) {
+      const t = e.touches[0];
+      d = { x: t.clientX, y: t.clientY, t: performance.now() };
       aktif = false;
+      sudahCommit = false;
     }
     function gerak(e) {
       if (!d) return;
-      const dy = e.clientY - d.y, dx = e.clientX - d.x;
+      const t = e.touches[0];
+      const dy = t.clientY - d.y, dx = t.clientX - d.x;
       if (!aktif) {
         if (dy > 5 && dy > Math.abs(dx)) {
           aktif = true;
-          try { fp.setPointerCapture(d.id); } catch (err) {}
-          permukaan().forEach((el) => { el.style.transition = "none"; });
+          permukaan().forEach((el) => { el.style.transition = "none"; el.style.willChange = "transform"; });
         } else return;
       }
+      if (e.cancelable) e.preventDefault(); // browser TIDAK boleh scroll dashboard selama drag player
       y = Math.max(0, dy);
       if (!frame) frame = requestAnimationFrame(frameFn);
     }
-    function naik(e) {
+    function selesai(e) {
       if (!d) return;
-      const was = aktif, dy = e.clientY - d.y;
+      const was = aktif;
+      const t = e.changedTouches && e.changedTouches[0];
+      const dy = t ? t.clientY - d.y : y;
       const kecepatan = dy / Math.max(1, performance.now() - d.t);
       d = null;
       if (!was || sudahCommit) return;
       if (dy > 35 || (dy > 10 && kecepatan > 0.2)) {
-        // Commit ke Dock: lanjut turun 150ms, lalu tutup. Tidak ada posisi tengah.
+        // Commit: lanjut turun 150ms, lalu KUNCI jadi Dock. Tidak ada posisi tengah.
         sudahCommit = true;
         permukaan().forEach((el) => { el.style.transition = SNAP; });
         y = window.innerHeight; set(y);
         timer = setTimeout(() => {
-          permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; });
+          permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; el.style.willChange = ""; });
           console.log("CLOSE SWIPE: ciut ke Dock");
-          tutupPemutar();
+          mRef.current.tutupFull();
         }, 150);
         return;
       }
-      // Balik ke Full: 150ms, translate direset
+      // Balik ke Full: translate direset ke 0
       permukaan().forEach((el) => { el.style.transition = SNAP; });
       y = 0; set(0);
-      timer = setTimeout(() => { permukaan().forEach((el) => { el.style.transition = ""; }); }, 160);
+      timer = setTimeout(() => {
+        permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; el.style.willChange = ""; });
+      }, 160);
     }
     const hostEls = Array.from(document.querySelectorAll(".mus-yt"));
-    fp.addEventListener("pointerdown", turun);
-    hostEls.forEach((el) => el.addEventListener("pointerdown", turun));
-    window.addEventListener("pointermove", gerak);
-    window.addEventListener("pointerup", naik);
-    window.addEventListener("pointercancel", naik);
+    const semua = [fp, ...hostEls];
+    semua.forEach((el) => {
+      el.addEventListener("touchstart", mulai, { passive: true });
+      el.addEventListener("touchmove", gerak, { passive: false });
+      el.addEventListener("touchend", selesai);
+      el.addEventListener("touchcancel", selesai);
+    });
     return () => {
-      fp.removeEventListener("pointerdown", turun);
-      hostEls.forEach((el) => el.removeEventListener("pointerdown", turun));
-      window.removeEventListener("pointermove", gerak);
-      window.removeEventListener("pointerup", naik);
-      window.removeEventListener("pointercancel", naik);
+      semua.forEach((el) => {
+        el.removeEventListener("touchstart", mulai);
+        el.removeEventListener("touchmove", gerak);
+        el.removeEventListener("touchend", selesai);
+        el.removeEventListener("touchcancel", selesai);
+      });
       if (frame) cancelAnimationFrame(frame);
       if (timer) clearTimeout(timer);
       document.body.style.overflow = kunciBodyLama;
-      permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; });
+      permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; el.style.willChange = ""; });
     };
   }, []);
 
