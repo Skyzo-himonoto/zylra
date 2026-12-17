@@ -686,17 +686,54 @@ function FullPlayer() {
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
   const segeraHadir = () => {};
   const videoAktif = m.punyaVideo && m.mode === "video";
-  const geserY = useRef(0);
-  const tutupTombol = (nama) => (e) => {
-    e.stopPropagation();
-    console.log(`CLOSE ${nama} CLICKED`);
-    tutupPemutar();
-  };
-  const tutupStyle = (sisi) => ({
-    position: "fixed", top: 12, [sisi]: 12, width: 48, height: 48, zIndex: 9999,
-    background: "rgba(0,0,0,0.7)", border: "1px solid #ffffff", borderRadius: 999,
-    pointerEvents: "auto", cursor: "pointer", display: "grid", placeItems: "center", color: "#ffffff", padding: 0,
-  });
+  // Player penuh ikut jari: transform via CSS translate, diupdate lewat rAF (bukan state per pixel).
+  // Drag dimulai dari header, handle, cover, atau strip di atas video (strip mengatasi iframe YouTube).
+  const dragRef = useRef(null);
+  const fpRef = useRef(null);
+  const stripRef = useRef(null);
+  const rafRef = useRef(0);
+  const pendingRef = useRef(0);
+  function terapkanPlayer(y) {
+    const nilai = `0 ${y}px`;
+    if (fpRef.current) fpRef.current.style.translate = nilai;
+    if (stripRef.current) stripRef.current.style.translate = nilai;
+  }
+  function frameGeser() { rafRef.current = 0; terapkanPlayer(pendingRef.current); }
+  function geserPlayer(e) {
+    const d = dragRef.current;
+    if (!d) return;
+    pendingRef.current = Math.max(0, e.clientY - d.y);
+    if (!rafRef.current) rafRef.current = requestAnimationFrame(frameGeser);
+  }
+  function lepasPlayer(e) {
+    const d = dragRef.current;
+    dragRef.current = null;
+    window.removeEventListener("pointermove", geserPlayer);
+    window.removeEventListener("pointerup", lepasPlayer);
+    window.removeEventListener("pointercancel", lepasPlayer);
+    if (!d) return;
+    const dy = e.clientY - d.y;
+    const kecepatan = dy / Math.max(1, performance.now() - d.t);
+    if (dy > 100 || (dy > 30 && kecepatan > 0.5)) {
+      console.log("CLOSE SWIPE: ciut ke Dock");
+      m.tutupFull();
+      return;
+    }
+    // Di bawah ambang: snap balik dengan transisi 0.15s
+    if (fpRef.current) fpRef.current.style.transition = "translate .15s ease-out";
+    if (stripRef.current) stripRef.current.style.transition = "translate .15s ease-out";
+    terapkanPlayer(0);
+  }
+  function mulaiPlayer(e) {
+    if (e.target.closest && e.target.closest("button, input, .fp-progres, .fp-toggle-pill")) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    dragRef.current = { y: e.clientY, t: performance.now() };
+    if (fpRef.current) fpRef.current.style.transition = "none";
+    if (stripRef.current) stripRef.current.style.transition = "none";
+    window.addEventListener("pointermove", geserPlayer);
+    window.addEventListener("pointerup", lepasPlayer);
+    window.addEventListener("pointercancel", lepasPlayer);
+  }
 
   const toggleEl = (
     <div className="fp-toggle-pill">
@@ -712,8 +749,9 @@ function FullPlayer() {
 
   return (
     <>
-    <div className="fp" style={{ ...gayaFp, paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))" }}>
-      <div className="fp-atas" onTouchStart={(e) => { geserY.current = e.touches[0].clientY; }} onTouchEnd={(e) => { if (e.changedTouches[0].clientY - geserY.current > 60) { console.log("CLOSE SWIPE"); tutupPemutar(); } }}>
+    <div ref={fpRef} className="fp" onPointerDown={mulaiPlayer} style={{ ...gayaFp, paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))" }}>
+      <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 3, background: "rgba(255,255,255,0.35)", margin: "4px auto 8px", touchAction: "none" }} />
+      <div className="fp-atas">
         <span style={{ width: 48, height: 48, display: "inline-block", flexShrink: 0 }} />
         <div className="fp-atas-teks"><small>Lagu sekarang</small><b>Zylra Music</b></div>
         <div className="fp-atas-kanan" style={{ display: "flex" }}>
@@ -790,9 +828,8 @@ function FullPlayer() {
       </div>
     </div>
     {typeof document !== "undefined" ? createPortal(
-      <>
-        <button type="button" className="tutup-btn" aria-label="Tutup pemutar" onClick={tutupTombol("v")} style={tutupStyle("left")}><Ikon n="down" size={24} /></button>
-      </>,
+      <div ref={stripRef} onPointerDown={mulaiPlayer} aria-hidden="true"
+        style={{ position: "fixed", top: 0, left: 0, width: "calc(100% - 150px)", height: "calc(64px + env(safe-area-inset-top, 0px))", zIndex: 97, touchAction: "none" }} />,
       document.body
     ) : null}
     </>

@@ -54,6 +54,41 @@ export default function FloatingDock() {
     return () => { clearTimeout(id); window.removeEventListener("resize", ukur); };
   }, [t?.key, mode, kecil]);
 
+  // Dock ikut jari: translate via rAF. Lepas > 60px (atau cepat) = buka player penuh; kalau tidak, snap balik 0.15s.
+  const dockRef = useRef(null);
+  const dockDrag = useRef(null);
+  const dockRaf = useRef(0);
+  const dockPending = useRef(0);
+  function terapkanDock(y) { if (dockRef.current) dockRef.current.style.translate = `0 ${y}px`; }
+  function frameDock() { dockRaf.current = 0; terapkanDock(dockPending.current); }
+  function geserDock(e) {
+    const d = dockDrag.current;
+    if (!d) return;
+    dockPending.current = -Math.max(0, d.y - e.clientY);
+    if (!dockRaf.current) dockRaf.current = requestAnimationFrame(frameDock);
+  }
+  function lepasDock(e) {
+    const d = dockDrag.current;
+    dockDrag.current = null;
+    window.removeEventListener("pointermove", geserDock);
+    window.removeEventListener("pointerup", lepasDock);
+    window.removeEventListener("pointercancel", lepasDock);
+    if (!d) return;
+    const naik = d.y - e.clientY;
+    const kecepatan = naik / Math.max(1, performance.now() - d.t);
+    if (naik > 60 || (naik > 20 && kecepatan > 0.5)) m.bukaFull();
+    if (dockRef.current) dockRef.current.style.transition = `${TRANS}, translate .15s ease-out`;
+    terapkanDock(0);
+  }
+  function mulaiDock(e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    dockDrag.current = { y: e.clientY, t: performance.now() };
+    if (dockRef.current) dockRef.current.style.transition = TRANS;
+    window.addEventListener("pointermove", geserDock);
+    window.addEventListener("pointerup", lepasDock);
+    window.addEventListener("pointercancel", lepasDock);
+  }
+
   if (!t || !m) return null;
 
   const ciut = mode === "ciut";
@@ -83,7 +118,7 @@ export default function FloatingDock() {
     <>
       <style>{`@media (max-width: 380px) { .dock-artis, .dock-love { display: none !important; } }`}</style>
       {/* PIL LAGU. CIUT: 1 pil di bawah (ada Home). MEKAR: di atas pil navigasi. */}
-      <div style={{
+      <div ref={dockRef} onPointerDown={mulaiDock} style={{
         position: "fixed", left: 16, right: 16, height: 64, zIndex: 50,
         bottom: 84,
         transform: ciut ? "translateY(68px)" : "translateY(0)",
