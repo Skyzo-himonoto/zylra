@@ -636,13 +636,16 @@ function FullPlayer() {
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
   const segeraHadir = () => {};
   const videoAktif = m.punyaVideo && m.mode === "video";
-  // Drag dari mana saja di player penuh (window, capture). Tap tetap lewat ke tombol.
+  // Drag: listener pointerdown HANYA di elemen player (fp) dan iframe/host YouTube, bukan window.
+  // Posisi = translate (rAF). State React tidak diubah saat drag. Lepas > 60px atau cepat = Dock.
   const fpRef = useRef(null);
   useEffect(() => {
     const fp = fpRef.current;
     if (!fp) return;
-    let d = null, aktif = false, y = 0, frame = 0;
-    function terapkan() { frame = 0; fp.style.translate = `0 ${y}px`; }
+    const permukaan = () => [fp, ...Array.from(document.querySelectorAll(".mus-yt"))];
+    let d = null, aktif = false, y = 0, frame = 0, timer = 0;
+    function set(v) { permukaan().forEach((el) => { el.style.translate = `0 ${v}px`; }); }
+    function frameFn() { frame = 0; set(y); }
     function turun(e) {
       if (e.button !== undefined && e.button !== 0) return;
       d = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -652,11 +655,13 @@ function FullPlayer() {
       if (!d) return;
       const dy = e.clientY - d.y, dx = e.clientX - d.x;
       if (!aktif) {
-        if (dy > 30 && Math.abs(dy) > Math.abs(dx) * 1.5) { aktif = true; fp.style.transition = "none"; }
-        else return;
+        if (dy > 30 && dy > Math.abs(dx) * 1.5) {
+          aktif = true;
+          permukaan().forEach((el) => { el.style.transition = "none"; });
+        } else return;
       }
       y = Math.max(0, dy);
-      if (!frame) frame = requestAnimationFrame(terapkan);
+      if (!frame) frame = requestAnimationFrame(frameFn);
     }
     function naik(e) {
       if (!d) return;
@@ -664,20 +669,33 @@ function FullPlayer() {
       const kecepatan = dy / Math.max(1, performance.now() - d.t);
       d = null;
       if (!was) return;
-      if (dy > 100 || (dy > 30 && kecepatan > 0.5)) { console.log("CLOSE SWIPE: ciut ke Dock"); tutupPemutar(); return; }
-      fp.style.transition = "translate .15s ease-out";
-      y = 0; terapkan();
+      if (dy > 60 || (dy > 30 && kecepatan > 0.3)) {
+        // KUNCI ke Dock: translate direset, tidak balik ke player penuh
+        permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; });
+        console.log("CLOSE SWIPE: ciut ke Dock");
+        tutupPemutar();
+        return;
+      }
+      // Di bawah ambang: balik sekali, 0.15s
+      permukaan().forEach((el) => { el.style.transition = "translate .15s ease-out"; });
+      y = 0; set(0);
+      timer = setTimeout(() => { permukaan().forEach((el) => { el.style.transition = ""; }); }, 160);
     }
-    window.addEventListener("pointerdown", turun, true);
+    const hostEls = Array.from(document.querySelectorAll(".mus-yt"));
+    fp.addEventListener("pointerdown", turun);
+    hostEls.forEach((el) => el.addEventListener("pointerdown", turun));
     window.addEventListener("pointermove", gerak);
     window.addEventListener("pointerup", naik);
     window.addEventListener("pointercancel", naik);
     return () => {
-      window.removeEventListener("pointerdown", turun, true);
+      fp.removeEventListener("pointerdown", turun);
+      hostEls.forEach((el) => el.removeEventListener("pointerdown", turun));
       window.removeEventListener("pointermove", gerak);
       window.removeEventListener("pointerup", naik);
       window.removeEventListener("pointercancel", naik);
       if (frame) cancelAnimationFrame(frame);
+      if (timer) clearTimeout(timer);
+      permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; });
     };
   }, []);
 
