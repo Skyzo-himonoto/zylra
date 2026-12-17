@@ -556,7 +556,7 @@ export default function MusikProvider({ children }) {
     : full
       ? { left: miniPos.x + 10, right: "auto", top: `calc(${miniPos.y + 8}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 56, height: 56, borderRadius: 12, boxShadow: "none", zIndex: 95 }
       : dockRect
-        ? { left: dockRect.left, right: "auto", top: dockRect.top, bottom: "auto", width: dockRect.width, height: dockRect.height, borderRadius: 12, boxShadow: "none", zIndex: 51 }
+        ? { left: dockRect.left, right: "auto", top: dockRect.top, bottom: "auto", width: dockRect.width, height: dockRect.height, borderRadius: "50%", boxShadow: "none", zIndex: 51 }
         : { left: 16, right: "auto", top: "calc(100vh - 80px)", bottom: "auto", width: 48, height: 48, borderRadius: 12, boxShadow: "none", zIndex: 51 };
 
   const nilai = {

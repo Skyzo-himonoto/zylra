@@ -800,3 +800,6 @@ body[data-musik="1"] .mus-bottom { display: none !important; }
 
 /* Ruang untuk Dock di bawah dashboard /musik */
 .mus-konten { padding-bottom: 140px !important; }
+
+/* Dock 19D8: ruang di bawah konten supaya card terakhir tidak tertutup pill lagu */
+body[data-player="1"] { padding-bottom: 140px; }
