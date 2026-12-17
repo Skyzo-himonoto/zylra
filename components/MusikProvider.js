@@ -257,7 +257,24 @@ export default function MusikProvider({ children }) {
     navigator.mediaSession.setActionHandler("pause", toggle);
     navigator.mediaSession.setActionHandler("nexttrack", next);
     navigator.mediaSession.setActionHandler("previoustrack", prev);
+    try {
+      navigator.mediaSession.setActionHandler("seekto", (d) => {
+        const a = audio.current;
+        if (a && d && typeof d.seekTime === "number" && t.src !== "yt") a.currentTime = d.seekTime;
+      });
+    } catch (e) {}
   }
+
+  // playbackState mengikuti status pemutaran; saat tidak ada lagu, notifikasi dibersihkan
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    if (!track) {
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = "none";
+      return;
+    }
+    navigator.mediaSession.playbackState = main ? "playing" : "paused";
+  }, [track?.key, main]);
 
   // ----- inti pemutaran -----
   function mulai(t) {
@@ -736,7 +753,10 @@ function FullPlayer() {
     <>
     <div ref={fpRef} className="fp" style={{ background: "#000", isolation: "isolate", paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }} onDragStart={(e) => e.preventDefault()}>
       {t.sampul ? (
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(24px) saturate(1.2)", opacity: 0.55, pointerEvents: "none" }} />
+        <>
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(40px) saturate(1.2)", transform: "scale(1.2)", opacity: 0.65, pointerEvents: "none" }} />
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, background: "linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.55) 100%)", pointerEvents: "none" }} />
+        </>
       ) : null}
       <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 3, background: "rgba(255,255,255,0.35)", margin: "4px auto 8px", touchAction: "none" }} />
       <div className="fp-atas">
@@ -751,13 +771,13 @@ function FullPlayer() {
 
       {videoAktif ? (
         <>
-          <div className="fp-video-slot" style={{ aspectRatio: "16 / 9", height: "auto" }} />
+          <div className="fp-video-slot" />
           <div className="fp-toggle">{toggleEl}</div>
         </>
       ) : (
-        <div className="fp-cover-wrap" style={{ position: "relative", marginBottom: 34, marginTop: yt ? 150 : 0 }}>
+        <div className="fp-cover-wrap" style={{ position: "relative", marginBottom: 0, marginTop: yt ? 150 : 0 }}>
           {t.sampul ? <img className="fp-cover" src={t.sampul} alt="" draggable={false} /> : <div className="fp-cover kosong" />}
-          <div style={{ position: "absolute", left: "50%", bottom: -18, transform: "translateX(-50%)", zIndex: 20 }}>{toggleEl}</div>
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>{toggleEl}</div>
         </div>
       )}
 

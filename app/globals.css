@@ -564,7 +564,7 @@ body[data-musik="1"] {
 .fp-judul { margin-top: 14px; }
 
 /* ===== Video lokal Zylra + teks memuat ===== */
-.mus-vid { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.mus-vid { width: 100%; height: 100%; object-fit: cover; background: #000; display: block; }
 .fp-memuat { font-size: 12px; color: #34d399; margin: 4px 0 0; }
 
 /* =====================================================================
@@ -802,4 +802,9 @@ body[data-musik="1"] .mus-bottom { display: none !important; }
 .mus-konten { padding-bottom: 140px !important; }
 
 /* Dock 19D8: ruang di bawah konten supaya card terakhir tidak tertutup pill lagu */
-body[data-player="1"] { padding-bottom: 140px; }
+body[data-player="1"] { padding-bottom: 160px; }
+
+/* 19D9: video dan cover sama ukurannya (230px), margin 16px, sudut 16px, tanpa letterbox */
+.mus-yt-full { left: 16px; right: 16px; width: auto; height: 230px; min-height: 0; border-radius: 16px; aspect-ratio: auto; }
+.fp-video-slot { height: 230px; margin: 0 16px; border-radius: 16px; }
+.fp-cover { width: calc(100% - 32px); max-width: 420px; height: 230px; aspect-ratio: auto; }

@@ -9,3 +9,10 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(clients.openWindow("/home"));
 });
+
+
+// Lifecycle + fetch handler: syarat Chrome menganggap aplikasi installable (WebAPK).
+// Tidak cache apa pun; request diteruskan ke jaringan seperti biasa.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", () => {});

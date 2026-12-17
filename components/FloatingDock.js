@@ -23,6 +23,7 @@ export default function FloatingDock() {
   const dockRaf = useRef(0);
   const dockPending = useRef(0);
   const t = m?.track;
+  const dipilih = path.startsWith("/musik");
 
   // Ukur lingkaran cover: iframe YouTube (jika ada) menempel di atasnya
   useEffect(() => {
@@ -70,7 +71,6 @@ export default function FloatingDock() {
 
   if (!t || !m || m.full) return null; // hanya 1 player: Full ATAU Dock
 
-  const dipilih = path.startsWith("/musik");
   const tombol = { width: 40, height: 40, display: "grid", placeItems: "center", color: "#ffffff", background: "transparent", border: 0, padding: 0, flexShrink: 0 };
   const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
   const persen = m.durasi ? Math.min(100, (m.posisi / m.durasi) * 100) : 0;
@@ -81,7 +81,8 @@ export default function FloatingDock() {
 
       {/* PIL LAGU: 1 pill di atas nav, tidak melayang ke tengah layar */}
       <div ref={dockRef} onPointerDown={mulaiDock} style={{
-        position: "fixed", left: 12, right: 12, bottom: 84, height: 64, zIndex: 50,
+        position: "fixed", left: 12, right: 12, height: 64, zIndex: 50,
+        bottom: dipilih ? 84 : "calc(16px + env(safe-area-inset-bottom, 0px))",
         borderRadius: 999, background: "rgba(20,20,20,0.92)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
         boxShadow: "0 4px 14px rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.08)",
         display: "flex", alignItems: "center", gap: 4, padding: "0 10px 0 8px", boxSizing: "border-box",

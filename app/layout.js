@@ -1,6 +1,7 @@
 import "./globals.css";
 import MusikProvider from "../components/MusikProvider";
 import FloatingDock from "../components/FloatingDock";
+import SwDaftar from "../components/SwDaftar";
 
 export const metadata = {
   title: "Zyra Music",
@@ -15,7 +16,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="id" data-tema="terang">
-      <body><MusikProvider><FloatingDock />{children}</MusikProvider></body>
+      <body><SwDaftar /><MusikProvider><FloatingDock />{children}</MusikProvider></body>
     </html>
   );
 }
