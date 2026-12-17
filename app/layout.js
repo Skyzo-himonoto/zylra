@@ -3,12 +3,13 @@ import MusikProvider from "../components/MusikProvider";
 import FloatingDock from "../components/FloatingDock";
 
 export const metadata = {
-  title: "Zylra: Absen Eskul",
-  description: "Absensi dan kegiatan eskul dalam satu aplikasi.",
+  title: "Zyra Music",
+  description: "Musik dan video Zyra.",
   manifest: "/manifest.json",
-  themeColor: "#0f3d5e",
-  appleWebApp: { capable: true, title: "Zylra", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  themeColor: "#000000",
+  appleWebApp: { capable: true, title: "Zyra", statusBarStyle: "black-translucent" },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  other: { "mobile-web-app-capable": "yes" },
 };
 
 export default function RootLayout({ children }) {

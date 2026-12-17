@@ -1,14 +1,17 @@
 {
-  "name": "Zylra: Absen Eskul",
-  "short_name": "Zylra",
-  "description": "Absensi dan kegiatan eskul dalam satu aplikasi.",
-  "start_url": "/home",
+  "name": "Zyra Music",
+  "short_name": "Zyra",
+  "description": "Musik dan video Zyra.",
+  "start_url": "/musik",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f6f8fb",
-  "theme_color": "#0f3d5e",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "lang": "id",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

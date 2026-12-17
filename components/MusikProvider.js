@@ -156,7 +156,6 @@ export default function MusikProvider({ children }) {
   const barRef = useRef(null);
   const hostRef = useRef(null);
   const fabRef = useRef(null);
-  const dragRef = useRef(null);
   const fabGeserRef = useRef(null);
   const volumeRef = useRef(100);
   const fullRef = useRef(false);
@@ -526,55 +525,6 @@ export default function MusikProvider({ children }) {
   }
 
   // Posisi iframe YouTube: satu elemen yang sama, hanya gayanya yang berubah (tidak reload)
-  // ----- Drag Mini Bar (mouse & sentuh). Posisi langsung diubah di DOM supaya halus. -----
-  function terapkanPosisi(x, y) {
-    const bar = barRef.current;
-    const host = hostRef.current;
-    if (bar) { bar.style.left = x + "px"; bar.style.top = `calc(${y}px + env(safe-area-inset-top, 0px))`; }
-    if (host) { host.style.left = (x + 20) + "px"; host.style.top = `calc(${y + 2}px + env(safe-area-inset-top, 0px))`; }
-  }
-
-  function simpanPosisi(x, y) {
-    setMiniPos({ x, y });
-    try { localStorage.setItem("zylra-mini-pos", JSON.stringify({ x, y })); } catch (e) {}
-  }
-
-  function mulaiDragBar(e) {
-    if (e.target.closest && e.target.closest("button, input")) return;
-    if (e.button !== undefined && e.button !== 0) return;
-    const bar = barRef.current;
-    if (!bar) return;
-    dragRef.current = { sx: e.clientX, sy: e.clientY, ox: miniPos.x, oy: miniPos.y, nx: miniPos.x, ny: miniPos.y, id: e.pointerId, mulai: false };
-  }
-
-  function geserDragBar(e) {
-    const d = dragRef.current;
-    if (!d) return;
-    if (!d.mulai) {
-      if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
-      d.mulai = true;
-      const bar = barRef.current;
-      if (bar) { bar.setPointerCapture?.(d.id); bar.style.transition = "none"; }
-    }
-    d.nx = d.ox + (e.clientX - d.sx);
-    d.ny = d.oy + (e.clientY - d.sy);
-    terapkanPosisi(d.nx, d.ny);
-  }
-
-  function lepasDragBar() {
-    const d = dragRef.current;
-    if (!d) return;
-    dragRef.current = null;
-    if (!d.mulai) return;
-    const bar = barRef.current;
-    if (bar) bar.style.transition = "";
-    const lebar = window.innerWidth - 20;
-    const tengahX = d.nx + lebar / 2;
-    const dibuang = d.ny > window.innerHeight - 180 || tengahX < 0 || tengahX > window.innerWidth;
-    simpanPosisi(d.nx, Math.min(d.ny, window.innerHeight - 160));
-    if (dibuang) sembunyikanMini();
-  }
-
   // Sembunyikan Mini Bar jadi FAB. Lagu tetap jalan; untuk YouTube, pemutar dilepas dan posisinya disimpan.
   function sembunyikanMini() {
     const t = trackRef.current;
@@ -602,7 +552,7 @@ export default function MusikProvider({ children }) {
 
   // Satu iframe untuk semua tampilan: hanya gayanya yang berubah, tidak reload
   const gayaHost = (full && modeAktif === "video")
-    ? { left: 0, right: 0, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "100%", height: "auto", aspectRatio: "16 / 9", minHeight: 0, borderRadius: 0, boxShadow: "none", zIndex: 95 }
+    ? { left: 12, right: 12, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "auto", height: "auto", aspectRatio: "16 / 9", minHeight: 0, borderRadius: 16, boxShadow: "none", zIndex: 95, touchAction: "none" }
     : full
       ? { left: miniPos.x + 10, right: "auto", top: `calc(${miniPos.y + 8}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 56, height: 56, borderRadius: 12, boxShadow: "none", zIndex: 95 }
       : dockRect
@@ -686,54 +636,50 @@ function FullPlayer() {
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
   const segeraHadir = () => {};
   const videoAktif = m.punyaVideo && m.mode === "video";
-  // Player penuh ikut jari: transform via CSS translate, diupdate lewat rAF (bukan state per pixel).
-  // Drag dimulai dari header, handle, cover, atau strip di atas video (strip mengatasi iframe YouTube).
-  const dragRef = useRef(null);
+  // Drag dari mana saja di player penuh (window, capture). Tap tetap lewat ke tombol.
   const fpRef = useRef(null);
-  const stripRef = useRef(null);
-  const rafRef = useRef(0);
-  const pendingRef = useRef(0);
-  function terapkanPlayer(y) {
-    const nilai = `0 ${y}px`;
-    if (fpRef.current) fpRef.current.style.translate = nilai;
-    if (stripRef.current) stripRef.current.style.translate = nilai;
-  }
-  function frameGeser() { rafRef.current = 0; terapkanPlayer(pendingRef.current); }
-  function geserPlayer(e) {
-    const d = dragRef.current;
-    if (!d) return;
-    pendingRef.current = Math.max(0, e.clientY - d.y);
-    if (!rafRef.current) rafRef.current = requestAnimationFrame(frameGeser);
-  }
-  function lepasPlayer(e) {
-    const d = dragRef.current;
-    dragRef.current = null;
-    window.removeEventListener("pointermove", geserPlayer);
-    window.removeEventListener("pointerup", lepasPlayer);
-    window.removeEventListener("pointercancel", lepasPlayer);
-    if (!d) return;
-    const dy = e.clientY - d.y;
-    const kecepatan = dy / Math.max(1, performance.now() - d.t);
-    if (dy > 100 || (dy > 30 && kecepatan > 0.5)) {
-      console.log("CLOSE SWIPE: ciut ke Dock");
-      m.tutupFull();
-      return;
+  useEffect(() => {
+    const fp = fpRef.current;
+    if (!fp) return;
+    let d = null, aktif = false, y = 0, frame = 0;
+    function terapkan() { frame = 0; fp.style.translate = `0 ${y}px`; }
+    function turun(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      d = { x: e.clientX, y: e.clientY, t: performance.now() };
+      aktif = false;
     }
-    // Di bawah ambang: snap balik dengan transisi 0.15s
-    if (fpRef.current) fpRef.current.style.transition = "translate .15s ease-out";
-    if (stripRef.current) stripRef.current.style.transition = "translate .15s ease-out";
-    terapkanPlayer(0);
-  }
-  function mulaiPlayer(e) {
-    if (e.target.closest && e.target.closest("button, input, .fp-progres, .fp-toggle-pill")) return;
-    if (e.button !== undefined && e.button !== 0) return;
-    dragRef.current = { y: e.clientY, t: performance.now() };
-    if (fpRef.current) fpRef.current.style.transition = "none";
-    if (stripRef.current) stripRef.current.style.transition = "none";
-    window.addEventListener("pointermove", geserPlayer);
-    window.addEventListener("pointerup", lepasPlayer);
-    window.addEventListener("pointercancel", lepasPlayer);
-  }
+    function gerak(e) {
+      if (!d) return;
+      const dy = e.clientY - d.y, dx = e.clientX - d.x;
+      if (!aktif) {
+        if (dy > 30 && Math.abs(dy) > Math.abs(dx) * 1.5) { aktif = true; fp.style.transition = "none"; }
+        else return;
+      }
+      y = Math.max(0, dy);
+      if (!frame) frame = requestAnimationFrame(terapkan);
+    }
+    function naik(e) {
+      if (!d) return;
+      const was = aktif, dy = e.clientY - d.y;
+      const kecepatan = dy / Math.max(1, performance.now() - d.t);
+      d = null;
+      if (!was) return;
+      if (dy > 100 || (dy > 30 && kecepatan > 0.5)) { console.log("CLOSE SWIPE: ciut ke Dock"); tutupPemutar(); return; }
+      fp.style.transition = "translate .15s ease-out";
+      y = 0; terapkan();
+    }
+    window.addEventListener("pointerdown", turun, true);
+    window.addEventListener("pointermove", gerak);
+    window.addEventListener("pointerup", naik);
+    window.addEventListener("pointercancel", naik);
+    return () => {
+      window.removeEventListener("pointerdown", turun, true);
+      window.removeEventListener("pointermove", gerak);
+      window.removeEventListener("pointerup", naik);
+      window.removeEventListener("pointercancel", naik);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
 
   const toggleEl = (
     <div className="fp-toggle-pill">
@@ -749,7 +695,10 @@ function FullPlayer() {
 
   return (
     <>
-    <div ref={fpRef} className="fp" onPointerDown={mulaiPlayer} style={{ ...gayaFp, paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))" }}>
+    <div ref={fpRef} className="fp" style={{ paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))", touchAction: "none" }}>
+      {t.sampul ? (
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(24px) saturate(1.2)", opacity: 0.55, pointerEvents: "none" }} />
+      ) : null}
       <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 3, background: "rgba(255,255,255,0.35)", margin: "4px auto 8px", touchAction: "none" }} />
       <div className="fp-atas">
         <span style={{ width: 48, height: 48, display: "inline-block", flexShrink: 0 }} />
@@ -827,11 +776,6 @@ function FullPlayer() {
         <span onClick={(e) => { e.stopPropagation(); m.cycleRepeat(); }} className={"fp-mini-ikon" + (m.repeat !== "off" ? " aktif" : "")} role="button" aria-label="Ulang"><Ikon n="repeat" size={20} />{m.repeat === "one" ? <i className="fp-satu">1</i> : null}</span>
       </div>
     </div>
-    {typeof document !== "undefined" ? createPortal(
-      <div ref={stripRef} onPointerDown={mulaiPlayer} aria-hidden="true"
-        style={{ position: "fixed", top: 0, left: 0, width: "calc(100% - 150px)", height: "calc(64px + env(safe-area-inset-top, 0px))", zIndex: 97, touchAction: "none" }} />,
-      document.body
-    ) : null}
     </>
   );
 }
