@@ -636,29 +636,30 @@ function FullPlayer() {
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
   const segeraHadir = () => {};
   const videoAktif = m.punyaVideo && m.mode === "video";
-  // Drag: listener pointerdown HANYA di elemen player (fp) dan iframe/host YouTube, bukan window.
-  // Posisi = translate (rAF). State React tidak diubah saat drag. Lepas > 60px atau cepat = Dock.
+  // Drag FAST dari mana saja di FullPlayer. Mulai 5px; commit 35px atau 0.2px/ms. Hanya 2 hasil: Full atau Dock.
   const fpRef = useRef(null);
   useEffect(() => {
     const fp = fpRef.current;
     if (!fp) return;
     const permukaan = () => [fp, ...Array.from(document.querySelectorAll(".mus-yt"))];
-    let d = null, aktif = false, y = 0, frame = 0, timer = 0;
+    const kunciBodyLama = document.body.style.overflow;
+    document.body.style.overflow = "hidden"; // dashboard di belakang tidak ikut scroll
+    const SNAP = "translate 150ms cubic-bezier(0.2, 0.8, 0.3, 1)";
+    let d = null, aktif = false, y = 0, frame = 0, timer = 0, sudahCommit = false;
     function set(v) { permukaan().forEach((el) => { el.style.translate = `0 ${v}px`; }); }
     function frameFn() { frame = 0; set(y); }
     function turun(e) {
       if (e.button !== undefined && e.button !== 0) return;
-      d = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, el: e.currentTarget };
+      d = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
       aktif = false;
     }
     function gerak(e) {
       if (!d) return;
       const dy = e.clientY - d.y, dx = e.clientX - d.x;
       if (!aktif) {
-        if (dy > 30 && dy > Math.abs(dx) * 1.5) {
+        if (dy > 5 && dy > Math.abs(dx)) {
           aktif = true;
-          // Capture hanya saat drag aktif: pointerup & pointercancel pasti sampai walau jari lepas di atas iframe
-          try { d.el.setPointerCapture(d.id); } catch (err) {}
+          try { fp.setPointerCapture(d.id); } catch (err) {}
           permukaan().forEach((el) => { el.style.transition = "none"; });
         } else return;
       }
@@ -670,16 +671,21 @@ function FullPlayer() {
       const was = aktif, dy = e.clientY - d.y;
       const kecepatan = dy / Math.max(1, performance.now() - d.t);
       d = null;
-      if (!was) return;
-      if (dy > 60 || (dy > 30 && kecepatan > 0.3)) {
-        // KUNCI ke Dock: translate direset, tidak balik ke player penuh
-        permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; });
-        console.log("CLOSE SWIPE: ciut ke Dock");
-        tutupPemutar();
+      if (!was || sudahCommit) return;
+      if (dy > 35 || (dy > 10 && kecepatan > 0.2)) {
+        // Commit ke Dock: lanjut turun 150ms, lalu tutup. Tidak ada posisi tengah.
+        sudahCommit = true;
+        permukaan().forEach((el) => { el.style.transition = SNAP; });
+        y = window.innerHeight; set(y);
+        timer = setTimeout(() => {
+          permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; });
+          console.log("CLOSE SWIPE: ciut ke Dock");
+          tutupPemutar();
+        }, 150);
         return;
       }
-      // Di bawah ambang: balik sekali, 0.15s
-      permukaan().forEach((el) => { el.style.transition = "translate .15s ease-out"; });
+      // Balik ke Full: 150ms, translate direset
+      permukaan().forEach((el) => { el.style.transition = SNAP; });
       y = 0; set(0);
       timer = setTimeout(() => { permukaan().forEach((el) => { el.style.transition = ""; }); }, 160);
     }
@@ -697,6 +703,7 @@ function FullPlayer() {
       window.removeEventListener("pointercancel", naik);
       if (frame) cancelAnimationFrame(frame);
       if (timer) clearTimeout(timer);
+      document.body.style.overflow = kunciBodyLama;
       permukaan().forEach((el) => { el.style.translate = ""; el.style.transition = ""; });
     };
   }, []);
@@ -715,7 +722,7 @@ function FullPlayer() {
 
   return (
     <>
-    <div ref={fpRef} className="fp" style={{ background: "#000", isolation: "isolate", paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))", touchAction: "none" }}>
+    <div ref={fpRef} className="fp" style={{ background: "#000", isolation: "isolate", paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }} onDragStart={(e) => e.preventDefault()}>
       {t.sampul ? (
         <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(24px) saturate(1.2)", opacity: 0.55, pointerEvents: "none" }} />
       ) : null}
@@ -737,7 +744,7 @@ function FullPlayer() {
         </>
       ) : (
         <div className="fp-cover-wrap" style={{ position: "relative", marginBottom: 34, marginTop: yt ? 150 : 0 }}>
-          {t.sampul ? <img className="fp-cover" src={t.sampul} alt="" /> : <div className="fp-cover kosong" />}
+          {t.sampul ? <img className="fp-cover" src={t.sampul} alt="" draggable={false} /> : <div className="fp-cover kosong" />}
           <div style={{ position: "absolute", left: "50%", bottom: -18, transform: "translateX(-50%)", zIndex: 20 }}>{toggleEl}</div>
         </div>
       )}
