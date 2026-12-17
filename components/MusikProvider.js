@@ -1,4 +1,6 @@
 "use client";
+import { judulBersih } from "../lib/judulBersih";
+import { bacaCache, simpanCache, terangDariArtis } from "../lib/coverTerang";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -152,6 +154,7 @@ export default function MusikProvider({ children }) {
   const [miniPos, setMiniPos] = useState({ x: 10, y: 60 });
   const [miniHidden, setMiniHidden] = useState(false);
   const [dockRect, setDockRect] = useState(null);
+  const [slotRect, setSlotRect] = useState(null);
   const [fabDrag, setFabDrag] = useState(false);
   const barRef = useRef(null);
   const hostRef = useRef(null);
@@ -250,7 +253,7 @@ export default function MusikProvider({ children }) {
   function sinkronMedia(t) {
     if (!("mediaSession" in navigator) || !t) return;
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: t.nama, artist: t.artis,
+      title: judulBersih(t.nama, t.artis).judul, artist: judulBersih(t.nama, t.artis).artis,
       artwork: t.sampul ? [{ src: t.sampul, sizes: "720x720", type: "image/jpeg" }] : [],
     });
     navigator.mediaSession.setActionHandler("play", toggle);
@@ -568,7 +571,10 @@ export default function MusikProvider({ children }) {
   }
 
   // Satu iframe untuk semua tampilan: hanya gayanya yang berubah, tidak reload
-  const gayaHost = (full && modeAktif === "video")
+  const slotPenuh = !!(full && track && track.src === "yt" && slotRect);
+  const gayaHost = slotPenuh
+    ? { left: slotRect.left, top: slotRect.top, width: slotRect.width, height: slotRect.height, right: "auto", bottom: "auto", aspectRatio: "auto", minHeight: 0, borderRadius: 16, boxShadow: "none", zIndex: 95, touchAction: "none" }
+    : (full && modeAktif === "video")
     ? { left: 12, right: 12, top: "calc(56px + env(safe-area-inset-top, 0px))", bottom: "auto", width: "auto", height: "auto", aspectRatio: "16 / 9", minHeight: 0, borderRadius: 16, boxShadow: "none", zIndex: 95, touchAction: "none" }
     : full
       ? { left: miniPos.x + 10, right: "auto", top: `calc(${miniPos.y + 8}px + env(safe-area-inset-top, 0px))`, bottom: "auto", width: 56, height: 56, borderRadius: 12, boxShadow: "none", zIndex: 95 }
@@ -577,7 +583,7 @@ export default function MusikProvider({ children }) {
         : { left: 16, right: "auto", top: "calc(100vh - 80px)", bottom: "auto", width: 48, height: 48, borderRadius: 12, boxShadow: "none", zIndex: 51 };
 
   const nilai = {
-    muted, toggleMute, dockRect, setDockRect,
+    muted, toggleMute, dockRect, setDockRect, slotRect, setSlotRect,
     track, main, memuat, posisi, durasi, full, shuffle, repeat, suka, riwayat, blokir,
     mode: modeAktif, pilihMode, punyaVideo, volume, setVolume,
     putar, toggle, next, prev, seek, berhenti, toggleShuffle, cycleRepeat,
@@ -600,7 +606,7 @@ export default function MusikProvider({ children }) {
 
       {/* Lagu YouTube: satu iframe resmi. Tampil di slot cover Dock, atau di player penuh (Mode Video / Mode Audio). */}
       {track && yt && typeof document !== "undefined" ? createPortal(
-        <div ref={hostRef} className="mus-yt" style={{ ...gayaHost, background: "#000" }} onClick={toggle} role="presentation">
+        <div ref={hostRef} className={slotPenuh ? "mus-yt mus-yt-cover" : "mus-yt"} style={{ ...gayaHost, background: "#000" }} onClick={toggle} role="presentation">
           <iframe
             ref={frame}
             key={track.ytId}
@@ -653,6 +659,53 @@ function FullPlayer() {
   const berikut = m.antrian && m.indeks >= 0 ? m.antrian[m.indeks + 1] : null;
   const segeraHadir = () => {};
   const videoAktif = m.punyaVideo && m.mode === "video";
+  // Cover terang? (rata-rata luminance 16x16). Kalau gagal dibaca (mis. CORS), tetap mode gelap.
+  const [terang, setTerang] = useState(false);
+  useEffect(() => {
+    const src = m.track?.sampul;
+    const artisTrack = judulBersih(m.track?.nama, m.track?.artis).artis;
+    const fallback = () => {
+      const manual = terangDariArtis(artisTrack);
+      setTerang(manual === true);
+    };
+    if (!src) { setTerang(false); return; }
+    const sudah = bacaCache(src);
+    if (sudah !== undefined) { setTerang(sudah); return; }
+    let batal = false;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = 16; c.height = 16;
+        const x = c.getContext("2d");
+        x.drawImage(img, 0, 0, 16, 16);
+        const d = x.getImageData(0, 0, 16, 16).data;
+        let jumlah = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { jumlah += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
+        const hasil = jumlah / n / 255 > 0.6;
+        simpanCache(src, hasil);
+        if (!batal) setTerang(hasil);
+      } catch (e) { if (!batal) fallback(); } // CORS diblokir: pakai daftar manual
+    };
+    img.onerror = () => { if (!batal) fallback(); };
+    img.src = src;
+    return () => { batal = true; };
+  }, [m.track?.sampul, m.track?.nama, m.track?.artis]);
+  const slotRef = useRef(null);
+  useEffect(() => {
+    const ukur = () => {
+      const el = slotRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.width) m.setSlotRect({ left: r.left, top: r.top, width: r.width, height: r.height });
+    };
+    const id = setTimeout(ukur, 300);
+    ukur();
+    window.addEventListener("resize", ukur);
+    return () => { clearTimeout(id); window.removeEventListener("resize", ukur); };
+  }, [videoAktif, t?.key]);
+  useEffect(() => () => m.setSlotRect(null), []);
   // Drag via TOUCH (passive: false) supaya browser tidak ambil gesture untuk scroll dashboard.
   // Mulai 5px vertikal. Commit: dy > 35px atau velocity > 0.2px/ms ke bawah -> Dock. Selain itu -> Full.
   const fpRef = useRef(null);
@@ -747,15 +800,15 @@ function FullPlayer() {
   const gayaFp = t.sampul
     ? { backgroundImage: `linear-gradient(rgba(10,10,10,0.55), #0a0a0a 70%), url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center top" }
     : {};
-  const ikon = { background: "transparent", border: 0, boxShadow: "none", color: "#f4f4f4", padding: 0, display: "grid", placeItems: "center", flexShrink: 0 };
+  const ikon = { background: "transparent", border: 0, boxShadow: "none", color: "var(--fp-ink)", padding: 0, display: "grid", placeItems: "center", flexShrink: 0 };
 
   return (
     <>
-    <div ref={fpRef} className="fp" style={{ background: "#000", isolation: "isolate", paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }} onDragStart={(e) => e.preventDefault()}>
+    <div ref={fpRef} className={terang ? "fp terang" : "fp"} style={{ background: "#000", isolation: "isolate", paddingBottom: "calc(90px + env(safe-area-inset-bottom, 0px))", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }} onDragStart={(e) => e.preventDefault()}>
       {t.sampul ? (
         <>
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(40px) saturate(1.2)", transform: "scale(1.2)", opacity: 0.65, pointerEvents: "none" }} />
-        <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, background: "linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.55) 100%)", pointerEvents: "none" }} />
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: `url("${t.sampul}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "blur(40px) saturate(1.3)", transform: "scale(1.2)", opacity: 0.85, pointerEvents: "none" }} />
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, background: terang ? "linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.25) 100%)" : "linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(0,0,0,0.35) 100%)", pointerEvents: "none" }} />
         </>
       ) : null}
       <div aria-hidden="true" style={{ width: 40, height: 5, borderRadius: 3, background: "rgba(255,255,255,0.35)", margin: "4px auto 8px", touchAction: "none" }} />
@@ -771,26 +824,26 @@ function FullPlayer() {
 
       {videoAktif ? (
         <>
-          <div className="fp-video-slot" />
+          <div ref={slotRef} className="fp-video-slot" />
           <div className="fp-toggle">{toggleEl}</div>
         </>
       ) : (
-        <div className="fp-cover-wrap" style={{ position: "relative", marginBottom: 0, marginTop: yt ? 150 : 0 }}>
-          {t.sampul ? <img className="fp-cover" src={t.sampul} alt="" draggable={false} /> : <div className="fp-cover kosong" />}
+        <div className="fp-cover-wrap" style={{ position: "relative", marginBottom: 0, marginTop: 0 }}>
+          {t.sampul ? <img ref={slotRef} className="fp-cover" src={t.sampul} alt="" draggable={false} /> : <div ref={slotRef} className="fp-cover kosong" />}
           <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>{toggleEl}</div>
         </div>
       )}
 
       <div className="fp-judul">
         <div className="fp-judul-teks">
-          <b>{t.nama}</b>
-          <span>{t.artis}</span>
+          <b>{judulBersih(t.nama, t.artis).judul}</b>
+          <span>{judulBersih(t.nama, t.artis).artis}</span>
         </div>
         <button className={"fp-love" + (suka ? " aktif" : "")} onClick={() => m.toggleSuka(t)} aria-label="Suka" style={{ ...ikon, width: 44, height: 44 }}>
           <Ikon n="heart" size={24} />
         </button>
       </div>
-      <Lirik judul={t.nama} artis={t.artis} durasi={m.durasi} posisi={m.posisi} />
+      <Lirik judul={judulBersih(t.nama, t.artis).judul} artis={judulBersih(t.nama, t.artis).artis} durasi={m.durasi} posisi={m.posisi} />
       {m.memuat ? <div className="fp-memuat">Mengambil audio...</div> : null}
 
       <div className="fp-progres">

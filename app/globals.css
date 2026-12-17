@@ -496,11 +496,11 @@ body[data-musik="1"] {
 /* =====================================================================
    FULL PLAYER (langkah 3)
    ===================================================================== */
-.fp { position: fixed; inset: 0; z-index: 90; background: #0a0a0a; color: #f4f4f4; overflow-y: auto; padding: calc(4px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px)); box-sizing: border-box; animation: fpNaik .3s ease-out both; }
+.fp { position: fixed; inset: 0; z-index: 90; background: #0a0a0a; color: var(--fp-ink); overflow-y: auto; padding: calc(4px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px)); box-sizing: border-box; animation: fpNaik .3s ease-out both; }
 .fp-atas { display: flex; align-items: center; justify-content: space-between; height: 52px; }
-.fp-atas button { border: 0; background: none; color: #f4f4f4; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
+.fp-atas button { border: 0; background: none; color: var(--fp-ink); width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
 .fp-atas-teks { text-align: center; display: flex; flex-direction: column; min-width: 0; }
-.fp-atas-teks small { font-size: 11px; color: #9ca3af; }
+.fp-atas-teks small { font-size: 11px; color: var(--fp-muted); }
 .fp-atas-teks b { font-size: 14px; }
 .fp-atas-kanan { display: flex; gap: 2px; }
 .fp-video-tempat { width: 100%; aspect-ratio: 16 / 9; background: #000; margin: 0 -20px; }
@@ -509,34 +509,34 @@ body[data-musik="1"] {
 .fp-cover.kosong { background: #1f1f1f; }
 .fp-toggle { display: flex; justify-content: center; margin: 4px 0 14px; }
 .fp-toggle { gap: 0; }
-.fp-toggle button { height: 34px; padding: 0 18px; border: 1px solid #2a2a2a; background: #121212; color: #9ca3af; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.fp-toggle button { height: 34px; padding: 0 18px; border: 1px solid #2a2a2a; background: #121212; color: var(--fp-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .fp-toggle button:first-child { border-radius: 999px 0 0 999px; }
 .fp-toggle button:last-child { border-radius: 0 999px 999px 0; border-left: 0; }
-.fp-toggle button.aktif { background: #f4f4f4; color: #0a0a0a; border-color: #f4f4f4; }
+.fp-toggle button.aktif { background: var(--fp-btn); color: var(--fp-btn-ink); border-color: var(--fp-ink); }
 .fp-toggle button:disabled { cursor: default; }
 .fp-judul { display: flex; align-items: center; gap: 12px; }
 .fp-judul-teks { min-width: 0; flex: 1; }
 .fp-judul-teks b { display: block; font-size: 22px; line-height: 1.2; }
-.fp-judul-teks span { font-size: 15px; color: #9ca3af; }
-.fp-love { border: 0; background: none; color: #9ca3af; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; }
+.fp-judul-teks span { font-size: 15px; color: var(--fp-muted); }
+.fp-love { border: 0; background: none; color: var(--fp-muted); cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; }
 .fp-love.aktif { color: #ef4444; }
-.fp-lirik-baris { font-size: 13px; color: #6b7280; margin: 6px 0 14px; }
+.fp-lirik-baris { font-size: 13px; color: var(--fp-muted); margin: 6px 0 14px; }
 .fp-progres input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 6px; outline: none; background: linear-gradient(to right, #f4f4f4 var(--p, 0%), #2a2a2a var(--p, 0%)); }
-.fp-progres input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #f4f4f4; }
-.fp-progres input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #f4f4f4; }
-.fp-waktu { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #9ca3af; margin-top: 6px; }
-.fp-kualitas { font-size: 11px; color: #6b7280; }
+.fp-progres input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--fp-btn); }
+.fp-progres input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--fp-btn); }
+.fp-waktu { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--fp-muted); margin-top: 6px; }
+.fp-kualitas { font-size: 11px; color: var(--fp-muted); }
 .fp-kontrol { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 18px; }
-.fp-kontrol > button { border: 0; background: none; color: #9ca3af; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.fp-kontrol > button { border: 0; background: none; color: var(--fp-muted); width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
 .fp-tengah { display: flex; align-items: center; gap: 18px; }
-.fp-tengah button { border: 0; background: none; color: #f4f4f4; width: 52px; height: 52px; display: grid; place-items: center; cursor: pointer; }
-.fp-play { width: 72px !important; height: 72px !important; border-radius: 50%; background: #f4f4f4 !important; color: #0a0a0a !important; }
-.fp-berikut { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: #121212; border: 1px solid rgba(255,255,255,.08); color: #f4f4f4; text-align: left; cursor: pointer; }
+.fp-tengah button { border: 0; background: none; color: var(--fp-ink); width: 52px; height: 52px; display: grid; place-items: center; cursor: pointer; }
+.fp-play { width: 72px !important; height: 72px !important; border-radius: 50%; background: var(--fp-btn) !important; color: var(--fp-btn-ink) !important; }
+.fp-berikut { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: #121212; border: 1px solid rgba(255,255,255,.08); color: var(--fp-ink); text-align: left; cursor: pointer; }
 .fp-berikut img, .fp-berikut-kosong { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #1f1f1f; }
 .fp-berikut-teks { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.fp-berikut-teks small { font-size: 11px; color: #9ca3af; }
+.fp-berikut-teks small { font-size: 11px; color: var(--fp-muted); }
 .fp-berikut-teks b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fp-mini-ikon { position: relative; width: 36px; height: 36px; display: grid; place-items: center; color: #9ca3af; border-radius: 10px; }
+.fp-mini-ikon { position: relative; width: 36px; height: 36px; display: grid; place-items: center; color: var(--fp-muted); border-radius: 10px; }
 .fp-mini-ikon.aktif { color: #34d399; }
 .fp-satu { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 8px; font-weight: 800; color: #34d399; }
 
@@ -556,11 +556,11 @@ body[data-musik="1"] {
 
 .fp-video-slot { width: 100%; height: min(56.25vw, 38vh); background: #000; margin: 0 -20px; }
 .fp-toggle { display: flex; justify-content: center; margin: 12px 0 0; position: relative; z-index: 20; }
-.fp-toggle-pill { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,0.1); }
-.fp-toggle-pill button { min-width: 96px; height: 34px; border: 0; border-radius: 999px; background: transparent; color: #cfd3da; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; padding: 0 14px; }
-.fp-toggle-pill button.aktif { background: #f4f4f4; color: #0a0a0a; }
-.fp-toggle-pill button:disabled { color: #5b6270; cursor: not-allowed; }
-.fp-toggle-note { text-align: center; font-size: 12px; color: #6b7280; margin: 6px 0 0; }
+.fp-toggle-pill { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--fp-pill); }
+.fp-toggle-pill button { min-width: 96px; height: 34px; border: 0; border-radius: 999px; background: transparent; color: var(--fp-muted); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; padding: 0 14px; }
+.fp-toggle-pill button.aktif { background: var(--fp-btn); color: var(--fp-btn-ink); }
+.fp-toggle-pill button:disabled { color: var(--fp-faint); cursor: not-allowed; }
+.fp-toggle-note { text-align: center; font-size: 12px; color: var(--fp-muted); margin: 6px 0 0; }
 .fp-judul { margin-top: 14px; }
 
 /* ===== Video lokal Zylra + teks memuat ===== */
@@ -769,7 +769,7 @@ body [aria-label="Tampilkan pemutar"] {
   border-radius: 999px;
 }
 .fp-toggle-pill button { background: transparent; }
-.fp-toggle-pill button.aktif { background: #f4f4f4; color: #0a0a0a; }
+.fp-toggle-pill button.aktif { background: var(--fp-btn); color: var(--fp-btn-ink); }
 .fp-judul { margin-top: 18px; }
 .fp-judul-teks b {
   display: -webkit-box;
@@ -808,3 +808,17 @@ body[data-player="1"] { padding-bottom: 160px; }
 .mus-yt-full { left: 16px; right: 16px; width: auto; height: 230px; min-height: 0; border-radius: 16px; aspect-ratio: auto; }
 .fp-video-slot { height: 230px; margin: 0 16px; border-radius: 16px; }
 .fp-cover { width: calc(100% - 32px); max-width: 420px; height: 230px; aspect-ratio: auto; }
+
+/* 19E0: iframe YouTube mengisi slot (cover/video) dengan crop, tetap terlihat */
+.mus-yt-cover { overflow: hidden; border-radius: 16px; }
+.mus-yt-cover iframe { position: absolute; top: 0; left: 50%; transform: translateX(-50%); height: 100% !important; width: calc(230px * 16 / 9) !important; min-width: 100%; }
+
+/* 19E1: video YouTube 358x230, margin 16px kiri-kanan, margin-top 16px di bawah header, tanpa kotak hitam */
+.fp-video-slot { margin: 16px -4px 0; width: calc(100% + 8px); background: transparent; height: 230px; }
+
+/* 19E3: teks Full Player adaptif. Default = background gelap (teks putih). Kelas .terang = cover terang (teks gelap). */
+.fp { --fp-ink:#f4f4f4; --fp-muted:#9ca3af; --fp-faint:#5b6270; --fp-btn:#f4f4f4; --fp-btn-ink:#0a0a0a; --fp-pill:rgba(255,255,255,0.1); }
+.fp.terang { --fp-ink:#1A1A1A; --fp-muted:#4b5563; --fp-faint:#9ca3af; --fp-btn:#1A1A1A; --fp-btn-ink:#ffffff; --fp-pill:rgba(0,0,0,0.08); }
+
+/* 19E4: mode terang: shadow putih tipis (tanpa kotak) biar teks gelap tetap kebaca di background bertekstur */
+.fp.terang .fp-judul-teks b, .fp.terang .fp-judul-teks span, .fp.terang .fp-waktu { text-shadow: 0 1px 6px rgba(255,255,255,0.65); }

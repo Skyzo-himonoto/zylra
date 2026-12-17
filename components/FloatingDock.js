@@ -1,4 +1,5 @@
 "use client";
+import { judulBersih } from "../lib/judulBersih";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -32,11 +33,11 @@ export default function FloatingDock() {
       const r = slotRef.current?.getBoundingClientRect();
       if (r && r.width) m.setDockRect({ left: r.left, top: r.top, width: r.width, height: r.height });
     };
-    const id = setTimeout(ukur, 280);
+    const ids = [setTimeout(ukur, 0), setTimeout(ukur, 120), setTimeout(ukur, 300)];
     ukur();
     window.addEventListener("resize", ukur);
-    return () => { clearTimeout(id); window.removeEventListener("resize", ukur); };
-  }, [t?.key]);
+    return () => { ids.forEach(clearTimeout); window.removeEventListener("resize", ukur); };
+  }, [t?.key, m?.full, dipilih]);
 
   // Drag ke atas di Dock: ikut jari (translate, rAF). Lepas > 60px = buka FullPlayer.
   function terapkanDock(y) { if (dockRef.current) dockRef.current.style.translate = `0 ${y}px`; }
@@ -81,7 +82,7 @@ export default function FloatingDock() {
 
       {/* PIL LAGU: 1 pill di atas nav, tidak melayang ke tengah layar */}
       <div ref={dockRef} onPointerDown={mulaiDock} style={{
-        position: "fixed", left: 12, right: 12, height: 64, zIndex: 50,
+        position: "fixed", left: 16, right: 16, height: 64, zIndex: 50, overflow: "hidden",
         bottom: dipilih ? 84 : "calc(16px + env(safe-area-inset-bottom, 0px))",
         borderRadius: 999, background: "rgba(20,20,20,0.92)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
         boxShadow: "0 4px 14px rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.08)",
@@ -93,9 +94,9 @@ export default function FloatingDock() {
           {t.sampul ? <img src={t.sampul} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
         </div>
 
-        <div onClick={stop(m.bukaFull)} style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", cursor: "pointer", paddingLeft: 4 }}>
-          <b style={{ fontSize: 13, color: "#ffffff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.nama}</b>
-          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.artis}</span>
+        <div onClick={stop(m.bukaFull)} style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", cursor: "pointer", paddingLeft: 8 }}>
+          <b style={{ fontSize: 13, color: "#ffffff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{judulBersih(t.nama, t.artis).judul}</b>
+          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{judulBersih(t.nama, t.artis).artis}</span>
         </div>
 
         {/* Home: ke /musik. Musik dan Dock tetap jalan (provider ada di layout). */}

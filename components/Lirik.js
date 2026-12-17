@@ -38,7 +38,7 @@ export default function Lirik({ judul, artis, durasi, posisi }) {
   }, [judul, artis]);
 
   if (!data) return <div className="lir-satu lir-redup">Memuat lirik…</div>;
-  if (data.status === "kosong") return <div className="lir-satu lir-redup">Lirik tidak tersedia</div>;
+  if (data.status === "kosong") return null; // tidak ada tulisan "Lirik tidak tersedia"
   if (data.status === "tanpa_waktu") return <div className="lir-satu lir-redup">Lirik tidak bisa ditampilkan per baris</div>;
 
   let i = -1;
