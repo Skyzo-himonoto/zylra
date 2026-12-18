@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { toast } from "../lib/toast";
 import { useMusik, normAudius, normYT, fmtDur, Ikon, H, APP, LAGU_ZYLRA } from "./MusikProvider";
 import { cariPeerTube, keTrackPeerTube } from "../lib/peertube";
+import { judulBersih } from "../lib/judulBersih";
 import KnotLoader from "./KnotLoader";
 
 const CHIP = [
@@ -456,6 +457,13 @@ function buatLibrary(klik, riwayat) {
   return hasil;
 }
 
+// Tampilan baris: untuk YouTube, judul + artis dibersihkan (nama channel tidak dipakai sebagai artis).
+function tampilLagu(t) {
+  if (t.src !== "yt") return { judul: t.nama, artis: t.artis };
+  const b = judulBersih(t.nama, t.artis);
+  return { judul: b.judul || t.nama, artis: b.artis };
+}
+
 function Daftar({ lagu, queue, offset = 0, kosong, cariMode = false }) {
   const m = useMusik();
   if (!lagu.length) return kosong ? <div className="mus-kosong">{kosong}</div> : null;
@@ -463,6 +471,7 @@ function Daftar({ lagu, queue, offset = 0, kosong, cariMode = false }) {
     <ul className="mus-list">
       {lagu.map((t, i) => {
         const aktif = m.track?.key === t.key;
+        const tampil = tampilLagu(t);
         return (
           <li key={t.key + i} className={"mus-row" + (aktif ? " aktif" : "")} onClick={() => (cariMode ? m.putar(buatLibrary(t, m.riwayat), 0) : m.putar(queue, offset + i))}>
             <span className="mus-no">{aktif && m.main ? "▶" : i + 1}</span>
@@ -471,8 +480,8 @@ function Daftar({ lagu, queue, offset = 0, kosong, cariMode = false }) {
               <span className="mus-play-overlay"><Ikon n="play" size={18} /></span>
             </div>
             <div className="mus-meta">
-              <b>{t.nama}</b>
-              <span>{t.artis}{t.plays ? ` · ${fmtJumlah(t.plays)} diputar` : ""}</span>
+              <b>{tampil.judul}</b>
+              <span>{tampil.artis}{t.plays ? ` · ${fmtJumlah(t.plays)} diputar` : ""}</span>
             </div>
             <div className="mus-kanan">
               <span className={"mus-badge " + (t.src === "yt" ? "vid" : "aud")}>{t.src === "yt" ? "VIDEO" : t.src === "peertube" ? "PEERTUBE" : "AUDIO"}</span>
