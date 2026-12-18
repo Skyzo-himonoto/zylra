@@ -137,6 +137,7 @@ export default function MusikProvider({ children }) {
   const [main, setMain] = useState(false);
   const [memuat, setMemuat] = useState(false);
   const [ptErr, setPtErr] = useState(false); // PeerTube gagal diputar -> pesan + pilih sumber lain
+  const ptPendingRef = useRef(null); // key lagu PeerTube yang sedang di-resolve (diset sinkron, tidak menunggu render)
   const [posisi, setPosisi] = useState(0);
   const [durasi, setDurasi] = useState(0);
   const [shuffle, setShuffle] = useState(false);
@@ -286,7 +287,7 @@ export default function MusikProvider({ children }) {
   async function resolvePeerTube(t) {
     setMemuat(true);
     const d = await detailPeerTube(t.host, t.uuid);
-    if (!trackRef.current || trackRef.current.key !== t.key) return; // lagu sudah ganti saat menunggu
+    if (ptPendingRef.current !== t.key) return; // lagu sudah ganti saat menunggu
     if (!d || !d.mp4Url) { setPtErr(true); setMemuat(false); return; }
     const tt = { ...t, mp4: d.mp4Url, audio: d.mp4Url, video: d.mp4Url, audioOnlyUrl: d.audioOnlyUrl };
     setTrack(tt);
@@ -304,7 +305,8 @@ export default function MusikProvider({ children }) {
     const a = audio.current;
     if (!t) return;
     setPtErr(false);
-    if (t.src === "peertube") { setTrack(t); resolvePeerTube(t); return; }
+    ptPendingRef.current = null;
+    if (t.src === "peertube") { ptPendingRef.current = t.key; setTrack(t); resolvePeerTube(t); return; }
     if (t.src === "yt") {
       console.log("PLAY VIDEO: " + t.nama);
       setYtSiap(false);
