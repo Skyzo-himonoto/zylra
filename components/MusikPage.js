@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { toast } from "../lib/toast";
 import { useMusik, normAudius, normYT, fmtDur, Ikon, H, APP, LAGU_ZYLRA } from "./MusikProvider";
+import { cariPeerTube, keTrackPeerTube } from "../lib/peertube";
 import KnotLoader from "./KnotLoader";
 
 const CHIP = [
@@ -191,17 +192,19 @@ export default function MusikPage() {
         let hasil = [];
         if (q) {
           // Pencarian: VIDEO di atas (urutan server), AUDIO di bawah (urutan Audius)
-          const [a, v] = await Promise.allSettled([cariAudio(q), cariVideo(q)]);
+          const [a, v, p] = await Promise.allSettled([cariAudio(q), cariVideo(q), cariPeerTube(q)]);
           let audio = a.status === "fulfilled" ? a.value : [];
           let video = v.status === "fulfilled" ? v.value.items : [];
+          const pt = p.status === "fulfilled" && Array.isArray(p.value) ? p.value.map(keTrackPeerTube) : [];
           if (chip === "lagu") video = [];
           const g = [
             { judul: "Video", lagu: video },
             { judul: "Audio", lagu: audio },
-          ].filter((x) => x.lagu.length);
+            { judul: "PeerTube", lagu: pt, kosongNote: "PeerTube: tidak ditemukan" },
+          ].filter((x) => x.lagu.length || x.kosongNote);
           if (!batal) {
             setGrup(g);
-            if (!g.length) setPesan("Tidak ketemu. Coba judul atau artis lain.");
+            if (!g.some((x) => x.lagu.length)) setPesan("Tidak ketemu. Coba judul atau artis lain.");
           }
           return;
         }
@@ -244,7 +247,7 @@ export default function MusikPage() {
 
   // Sembunyikan video yang diblokir pemiliknya, tanpa mengubah urutan
   const bukanBlokir = (x) => !(x.src === "yt" && (m.blokir || []).includes(x.ytId));
-  const grupTampil = (grup || []).map((g) => ({ ...g, lagu: g.lagu.filter(bukanBlokir) })).filter((g) => g.lagu.length);
+  const grupTampil = (grup || []).map((g) => ({ ...g, lagu: g.lagu.filter(bukanBlokir) })).filter((g) => g.lagu.length || g.kosongNote);
   const antrian = grupTampil.flatMap((g) => g.lagu);
   let offset = 0;
   const grupDenganOffset = grupTampil.map((g) => {
@@ -425,7 +428,7 @@ export default function MusikPage() {
               {grupDenganOffset.map((g, i) => (
                 <div key={(g.judul || "daftar") + i}>
                   {g.judul ? <div className="mus-grup-judul">{g.judul}</div> : null}
-                  <Daftar lagu={g.lagu} queue={antrian} offset={g.offset} />
+                  <Daftar lagu={g.lagu} queue={antrian} offset={g.offset} cariMode={!!q} kosong={g.kosongNote} />
                 </div>
               ))}
             </>
@@ -437,7 +440,23 @@ export default function MusikPage() {
 }
 
 // Daftar lagu. "queue" adalah antrian penuh supaya Next/Prev tetap berurutan.
-function Daftar({ lagu, queue, offset = 0, kosong }) {
+// Queue dari library penuh (untuk klik hasil search): lagu yang diklik dulu, lalu riwayat + lagu lokal, tanpa judul kembar.
+function normKunci(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+function buatLibrary(klik, riwayat) {
+  const hasil = [], seenKey = new Set(), seenJudul = new Set();
+  const tambah = (x) => {
+    if (!x || !x.key) return;
+    const j = normKunci(x.nama);
+    if (seenKey.has(x.key) || seenJudul.has(j)) return;
+    seenKey.add(x.key); seenJudul.add(j); hasil.push(x);
+  };
+  tambah(klik);
+  (riwayat || []).forEach(tambah);
+  tambah(LAGU_ZYLRA);
+  return hasil;
+}
+
+function Daftar({ lagu, queue, offset = 0, kosong, cariMode = false }) {
   const m = useMusik();
   if (!lagu.length) return kosong ? <div className="mus-kosong">{kosong}</div> : null;
   return (
@@ -445,7 +464,7 @@ function Daftar({ lagu, queue, offset = 0, kosong }) {
       {lagu.map((t, i) => {
         const aktif = m.track?.key === t.key;
         return (
-          <li key={t.key + i} className={"mus-row" + (aktif ? " aktif" : "")} onClick={() => m.putar(queue, offset + i)}>
+          <li key={t.key + i} className={"mus-row" + (aktif ? " aktif" : "")} onClick={() => (cariMode ? m.putar(buatLibrary(t, m.riwayat), 0) : m.putar(queue, offset + i))}>
             <span className="mus-no">{aktif && m.main ? "▶" : i + 1}</span>
             <div className="mus-cover-wrap">
               {t.sampul ? <img className="mus-cover" src={t.sampul} alt="" loading="lazy" /> : <div className="mus-cover kosong" />}
@@ -456,7 +475,7 @@ function Daftar({ lagu, queue, offset = 0, kosong }) {
               <span>{t.artis}{t.plays ? ` · ${fmtJumlah(t.plays)} diputar` : ""}</span>
             </div>
             <div className="mus-kanan">
-              <span className={"mus-badge " + (t.src === "yt" ? "vid" : "aud")}>{t.src === "yt" ? "VIDEO" : "AUDIO"}</span>
+              <span className={"mus-badge " + (t.src === "yt" ? "vid" : "aud")}>{t.src === "yt" ? "VIDEO" : t.src === "peertube" ? "PEERTUBE" : "AUDIO"}</span>
               <span className="mus-dur">{t.src === "yt" ? "" : fmtDur(t.durasi)}</span>
             </div>
             <button

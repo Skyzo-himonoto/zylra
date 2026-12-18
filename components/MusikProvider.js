@@ -1,5 +1,6 @@
 "use client";
-import { judulBersih } from "../lib/judulBersih";
+import { judulBersih, artisTampilan } from "../lib/judulBersih";
+import { detailPeerTube } from "../lib/peertube";
 import { bacaCache, simpanCache, terangDariArtis } from "../lib/coverTerang";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -135,6 +136,7 @@ export default function MusikProvider({ children }) {
   const [track, setTrack] = useState(null);
   const [main, setMain] = useState(false);
   const [memuat, setMemuat] = useState(false);
+  const [ptErr, setPtErr] = useState(false); // PeerTube gagal diputar -> pesan + pilih sumber lain
   const [posisi, setPosisi] = useState(0);
   const [durasi, setDurasi] = useState(0);
   const [shuffle, setShuffle] = useState(false);
@@ -215,7 +217,7 @@ export default function MusikProvider({ children }) {
         setPosisi(t);
         // Video ikut audio: kalau meleset lebih dari 0,3 detik, dikoreksi
         const v = videoRef.current;
-        if (trackRef.current?.src === "local" && v && Math.abs(v.currentTime - t) > 0.3) v.currentTime = t;
+        if ((trackRef.current?.src === "local" || trackRef.current?.src === "peertube") && v && Math.abs(v.currentTime - t) > 0.3) v.currentTime = t;
         try {
           if (a.duration && isFinite(a.duration)) navigator.mediaSession.setPositionState({ duration: a.duration, position: t, playbackRate: 1 });
         } catch (e) {}
@@ -226,6 +228,7 @@ export default function MusikProvider({ children }) {
       waiting: () => setMemuat(true),
       canplay: () => setMemuat(false),
       playing: () => setMemuat(false),
+      error: () => { if (trackRef.current?.src === "peertube") { setPtErr(true); setMemuat(false); } },
       ended: () => nextRef.current(),
     };
     Object.entries(on).forEach(([k, f]) => a.addEventListener(k, f));
@@ -236,7 +239,7 @@ export default function MusikProvider({ children }) {
   useEffect(() => {
     const v = videoRef.current;
     const a = audio.current;
-    if (!track || track.src !== "local" || !v || !a) return;
+    if (!track || (track.src !== "local" && track.src !== "peertube") || !v || !a) return;
     if (Math.abs(v.currentTime - a.currentTime) > 0.25) v.currentTime = a.currentTime;
     if (main && mode === "video" && v.paused) v.play().catch(() => {});
     if ((!main || mode === "audio") && !v.paused) v.pause();
@@ -279,10 +282,29 @@ export default function MusikProvider({ children }) {
     navigator.mediaSession.playbackState = main ? "playing" : "paused";
   }, [track?.key, main]);
 
+  // ----- PeerTube: ambil URL MP4 (1080p) dulu, lalu diputar lewat <audio> + <video> tersinkron (jalur lokal) -----
+  async function resolvePeerTube(t) {
+    setMemuat(true);
+    const d = await detailPeerTube(t.host, t.uuid);
+    if (!trackRef.current || trackRef.current.key !== t.key) return; // lagu sudah ganti saat menunggu
+    if (!d || !d.mp4Url) { setPtErr(true); setMemuat(false); return; }
+    const tt = { ...t, mp4: d.mp4Url, audio: d.mp4Url, video: d.mp4Url, audioOnlyUrl: d.audioOnlyUrl };
+    setTrack(tt);
+    trackRef.current = tt;
+    const a = audio.current;
+    a.src = d.mp4Url;
+    a.volume = volumeRef.current / 100;
+    setDurasi(t.durasi || 0);
+    setPosisi(0);
+    a.play().catch(() => {});
+  }
+
   // ----- inti pemutaran -----
   function mulai(t) {
     const a = audio.current;
     if (!t) return;
+    setPtErr(false);
+    if (t.src === "peertube") { setTrack(t); resolvePeerTube(t); return; }
     if (t.src === "yt") {
       console.log("PLAY VIDEO: " + t.nama);
       setYtSiap(false);
@@ -478,7 +500,7 @@ export default function MusikProvider({ children }) {
       frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [detik, true] }), "*");
     } else {
       audio.current.currentTime = detik;
-      if (t.src === "local" && videoRef.current) videoRef.current.currentTime = detik;
+      if ((t.src === "local" || t.src === "peertube") && videoRef.current) videoRef.current.currentTime = detik;
     }
     setPosisi(detik);
   }
@@ -509,7 +531,7 @@ export default function MusikProvider({ children }) {
     setMode(baru);
     try { localStorage.setItem(KEY_MODE, baru); } catch (e) {}
   }
-  const punyaVideo = !!track && (track.src === "yt" || track.src === "local");
+  const punyaVideo = !!track && (track.src === "yt" || track.src === "local" || track.src === "peertube");
   const modeAktif = punyaVideo ? mode : "audio";
 
   // Satu-satunya cara menutup player penuh: v / swipe. Kembali ke /musik, musik tetap jalan.
@@ -583,7 +605,7 @@ export default function MusikProvider({ children }) {
         : { left: 16, right: "auto", top: "calc(100vh - 80px)", bottom: "auto", width: 48, height: 48, borderRadius: 12, boxShadow: "none", zIndex: 51 };
 
   const nilai = {
-    muted, toggleMute, dockRect, setDockRect, slotRect, setSlotRect,
+    muted, toggleMute, dockRect, setDockRect, slotRect, setSlotRect, ptErr,
     track, main, memuat, posisi, durasi, full, shuffle, repeat, suka, riwayat, blokir,
     mode: modeAktif, pilihMode, punyaVideo, volume, setVolume,
     putar, toggle, next, prev, seek, berhenti, toggleShuffle, cycleRepeat,
@@ -599,7 +621,7 @@ export default function MusikProvider({ children }) {
 
   const yt = track?.src === "yt";
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const lokal = track?.src === "local";
+  const lokal = track?.src === "local" || track?.src === "peertube";
   return (
     <Ctx.Provider value={nilai}>
       {children}
@@ -631,6 +653,7 @@ export default function MusikProvider({ children }) {
             ref={videoRef}
             key={track.key}
             src={track.video}
+            onError={() => { if (trackRef.current?.src === "peertube") { setPtErr(true); setMemuat(false); } }}
             muted
             playsInline
             preload="auto"
@@ -681,9 +704,10 @@ function FullPlayer() {
         const x = c.getContext("2d");
         x.drawImage(img, 0, 0, 16, 16);
         const d = x.getImageData(0, 0, 16, 16).data;
-        let jumlah = 0, n = 0;
-        for (let i = 0; i < d.length; i += 4) { jumlah += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
-        const hasil = jumlah / n / 255 > 0.6;
+        const Ls = [];
+        for (let i = 0; i < d.length; i += 4) Ls.push((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255);
+        Ls.sort((a, b) => a - b);
+        const hasil = Ls[Ls.length >> 1] > 0.55; // median: cover pink di atas + gelap di bawah tidak lagi dianggap terang
         simpanCache(src, hasil);
         if (!batal) setTerang(hasil);
       } catch (e) { if (!batal) fallback(); } // CORS diblokir: pakai daftar manual
@@ -829,22 +853,35 @@ function FullPlayer() {
         </>
       ) : (
         <div className="fp-cover-wrap" style={{ position: "relative", marginBottom: 0, marginTop: 0 }}>
-          {t.sampul ? <img ref={slotRef} className="fp-cover" src={t.sampul} alt="" draggable={false} /> : <div ref={slotRef} className="fp-cover kosong" />}
+          {t.sampul ? <img ref={slotRef} className="fp-cover" src={t.sampul} alt="" draggable={false} /> : <img ref={slotRef} className="fp-cover fp-cover-ph" src="/icons/icon-192.png" alt="" draggable={false} />}
           <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>{toggleEl}</div>
+        {!m.punyaVideo ? <p className="fp-toggle-note">{t.src === "audius" ? "Video tidak tersedia untuk lagu Audius" : "Video tidak tersedia untuk lagu ini"}</p> : null}
         </div>
       )}
 
-      <div className="fp-judul">
+      <div key={m.track?.key} className="fp-judul fp-ganti">
         <div className="fp-judul-teks">
           <b>{judulBersih(t.nama, t.artis).judul}</b>
-          <span>{judulBersih(t.nama, t.artis).artis}</span>
+          <span>{artisTampilan(t.nama, t.artis)}</span>
         </div>
         <button className={"fp-love" + (suka ? " aktif" : "")} onClick={() => m.toggleSuka(t)} aria-label="Suka" style={{ ...ikon, width: 44, height: 44 }}>
           <Ikon n="heart" size={24} />
         </button>
       </div>
       <Lirik judul={judulBersih(t.nama, t.artis).judul} artis={judulBersih(t.nama, t.artis).artis} durasi={m.durasi} posisi={m.posisi} />
-      {m.memuat ? <div className="fp-memuat">Mengambil audio...</div> : null}
+      {m.ptErr ? (
+          <div className="fp-pt-err">
+            <p>Video PeerTube ini tidak bisa diputar, coba sumber Audius / YouTube.</p>
+            <button onClick={() => m.berhenti()}>Pilih sumber lain</button>
+          </div>
+        ) : null}
+        {t.src === "peertube" ? (
+          <div className="fp-pt-atribusi">
+            <a href={t.url} target="_blank" rel="noopener noreferrer">Lihat di PeerTube</a>
+            <span> · {t.artis}@{t.host}</span>
+          </div>
+        ) : null}
+        {m.memuat ? <div className="fp-memuat">Mengambil audio...</div> : null}
 
       <div className="fp-progres">
         <input
@@ -858,7 +895,7 @@ function FullPlayer() {
         />
         <div className="fp-waktu">
           <span>{fmtDur(pos)}</span>
-          <span className="fp-kualitas">{yt ? "YouTube" : t.src === "local" ? "Zylra" : "Audius"}</span>
+          <span className="fp-kualitas">{yt ? "YouTube" : t.src === "local" ? "Zylra" : t.src === "peertube" ? "PeerTube" : "Audius"}</span>
           <span>-{fmtDur(sisa)}</span>
         </div>
       </div>
@@ -878,7 +915,7 @@ function FullPlayer() {
         <span style={{ fontSize: 12, color: "#9ca3af", minWidth: 36, textAlign: "right" }}>{m.volume}%</span>
       </div>
 
-      <div className="fp-berikut" onClick={segeraHadir} role="button" style={{ marginBottom: 0 }}>
+      <div key={berikut?.key || "none"} className="fp-berikut fp-ganti" onClick={segeraHadir} role="button" style={{ marginBottom: 0 }}>
         {berikut?.sampul ? <img src={berikut.sampul} alt="" /> : <div className="fp-berikut-kosong" />}
         <div className="fp-berikut-teks">
           <small>Setelah ini</small>

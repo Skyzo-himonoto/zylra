@@ -531,7 +531,7 @@ body[data-musik="1"] {
 .fp-tengah { display: flex; align-items: center; gap: 18px; }
 .fp-tengah button { border: 0; background: none; color: var(--fp-ink); width: 52px; height: 52px; display: grid; place-items: center; cursor: pointer; }
 .fp-play { width: 72px !important; height: 72px !important; border-radius: 50%; background: var(--fp-btn) !important; color: var(--fp-btn-ink) !important; }
-.fp-berikut { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: #121212; border: 1px solid rgba(255,255,255,.08); color: var(--fp-ink); text-align: left; cursor: pointer; }
+.fp-berikut { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--fp-card); border: 1px solid rgba(255,255,255,.08); color: var(--fp-ink); text-align: left; cursor: pointer; }
 .fp-berikut img, .fp-berikut-kosong { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #1f1f1f; }
 .fp-berikut-teks { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .fp-berikut-teks small { font-size: 11px; color: var(--fp-muted); }
@@ -822,3 +822,14 @@ body[data-player="1"] { padding-bottom: 160px; }
 
 /* 19E4: mode terang: shadow putih tipis (tanpa kotak) biar teks gelap tetap kebaca di background bertekstur */
 .fp.terang .fp-judul-teks b, .fp.terang .fp-judul-teks span, .fp.terang .fp-waktu { text-shadow: 0 1px 6px rgba(255,255,255,0.65); }
+
+/* 19E7: judul & kontrol ganti halus; teks gelap dapat shadow hitam tipis; card "Setelah ini" punya latar sendiri */
+.fp { --fp-card: rgba(255,255,255,0.12); }
+.fp.terang { --fp-card: rgba(0,0,0,0.08); }
+.fp-ganti { animation: fpGanti .25s ease both; }
+@keyframes fpGanti { from { opacity: 0; } to { opacity: 1; } }
+.fp-judul-teks b, .fp-judul-teks span, .fp-waktu, .fp-kontrol > button, .fp-tengah button, .fp-berikut-teks b, .fp-berikut-teks small { transition: color .25s ease, text-shadow .25s ease; }
+.fp:not(.terang) .fp-judul-teks b, .fp:not(.terang) .fp-judul-teks span, .fp:not(.terang) .fp-waktu, .fp:not(.terang) .fp-berikut-teks b, .fp:not(.terang) .fp-berikut-teks small { text-shadow: 0 1px 6px rgba(0,0,0,0.55); }
+.fp-berikut-teks b { color: var(--fp-ink); }
+.fp-berikut-teks small { color: var(--fp-muted); }
+.fp-cover-ph { object-fit: contain; padding: 18%; background: #111; }

@@ -1,8 +1,8 @@
 "use client";
-import { judulBersih } from "../lib/judulBersih";
+import { judulBersih, artisTampilan } from "../lib/judulBersih";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMusik, Ikon } from "./MusikProvider";
 
 // Dock 19D8: 1 pill di atas nav bawah (bottom 84px), cover bulat 48px, Home/Love/Pause/Next/X.
@@ -24,7 +24,28 @@ export default function FloatingDock() {
   const dockRaf = useRef(0);
   const dockPending = useRef(0);
   const t = m?.track;
+  const [navSembunyi, setNavSembunyi] = useState(false);
   const dipilih = path.startsWith("/musik");
+
+  // Navbar: sembunyi saat konten digulir ke bawah (scrollY naik), muncul saat digulir ke atas, diam 1.5 dtk, atau sampai bawah.
+  useEffect(() => {
+    let lastY = window.scrollY, frame = 0, idle = 0;
+    function proses() {
+      frame = 0;
+      const y = window.scrollY;
+      const d = y - lastY;
+      const mentokBawah = y + window.innerHeight >= document.documentElement.scrollHeight - 4;
+      if (mentokBawah) setNavSembunyi(false);
+      else if (d > 12) setNavSembunyi(true);
+      else if (d < -12) setNavSembunyi(false);
+      if (Math.abs(d) > 12) lastY = y;
+      clearTimeout(idle);
+      idle = setTimeout(() => setNavSembunyi(false), 1500);
+    }
+    function saat() { if (!frame) frame = requestAnimationFrame(proses); }
+    window.addEventListener("scroll", saat, { passive: true });
+    return () => { window.removeEventListener("scroll", saat); clearTimeout(idle); if (frame) cancelAnimationFrame(frame); };
+  }, []);
 
   // Ukur lingkaran cover: iframe YouTube (jika ada) menempel di atasnya
   useEffect(() => {
@@ -83,7 +104,7 @@ export default function FloatingDock() {
       {/* PIL LAGU: 1 pill di atas nav, tidak melayang ke tengah layar */}
       <div ref={dockRef} onPointerDown={mulaiDock} style={{
         position: "fixed", left: 16, right: 16, height: 64, zIndex: 50, overflow: "hidden",
-        bottom: dipilih ? 84 : "calc(16px + env(safe-area-inset-bottom, 0px))",
+        bottom: dipilih ? (navSembunyi ? 12 : 84) : "calc(16px + env(safe-area-inset-bottom, 0px))", transition: "bottom .25s ease",
         borderRadius: 999, background: "rgba(20,20,20,0.92)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
         boxShadow: "0 4px 14px rgba(0,0,0,0.35)", border: "1px solid rgba(255,255,255,0.08)",
         display: "flex", alignItems: "center", gap: 4, padding: "0 10px 0 8px", boxSizing: "border-box",
@@ -91,12 +112,12 @@ export default function FloatingDock() {
       }}>
         {/* Cover bulat 48px: tap = buka FullPlayer. Untuk YouTube, iframe tampil di sini. */}
         <div ref={slotRef} onClick={stop(m.bukaFull)} role="button" aria-label="Buka pemutar" style={{ width: 48, height: 48, minWidth: 48, borderRadius: "50%", overflow: "hidden", background: "#1a1a1a", flexShrink: 0, cursor: "pointer" }}>
-          {t.sampul ? <img src={t.sampul} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
+          <img src={t.sampul || "/icons/icon-192.png"} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         </div>
 
         <div onClick={stop(m.bukaFull)} style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", cursor: "pointer", paddingLeft: 8 }}>
-          <b style={{ fontSize: 13, color: "#ffffff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{judulBersih(t.nama, t.artis).judul}</b>
-          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{judulBersih(t.nama, t.artis).artis}</span>
+          <b style={{ fontSize: 13, lineHeight: 1.2, color: "#ffffff", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "break-word" }}>{judulBersih(t.nama, t.artis).judul}</b>
+          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.6)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{artisTampilan(t.nama, t.artis)}</span>
         </div>
 
         {/* Home: ke /musik. Musik dan Dock tetap jalan (provider ada di layout). */}
@@ -121,6 +142,7 @@ export default function FloatingDock() {
       {dipilih ? (
         <>
           <div style={{
+            transform: navSembunyi ? "translateY(100%)" : "translateY(0)", opacity: navSembunyi ? 0 : 1, transition: "transform .25s ease, opacity .25s ease", pointerEvents: navSembunyi ? "none" : "auto",
             position: "fixed", left: 16, right: 72, height: 64, zIndex: 40, bottom: 16,
             borderRadius: 999, background: "rgba(0,0,0,0.7)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)",
             border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "space-around", boxSizing: "border-box",
